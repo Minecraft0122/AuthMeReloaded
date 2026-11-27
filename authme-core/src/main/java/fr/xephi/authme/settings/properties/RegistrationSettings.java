@@ -165,6 +165,27 @@ public final class RegistrationSettings implements SettingsHolder {
     public static final Property<Boolean> USE_DIALOG_UI =
         newProperty("settings.registration.dialog.postJoin.enable", true);
 
+    @Comment({
+        "Send a cinematic login resource pack to players on Paper/Folia.",
+        "The pack must be hosted at the configured URL; leave URL empty to disable it."
+    })
+    public static final Property<String> CINEMATIC_RESOURCE_PACK_URL =
+        newProperty("settings.registration.cinematicUi.resourcePack.url", "");
+
+    @Comment({
+        "SHA-1 hash of the cinematic resource pack, as 40 hexadecimal characters.",
+        "Leave empty when the host does not provide a SHA-1 hash."
+    })
+    public static final Property<String> CINEMATIC_RESOURCE_PACK_HASH =
+        newProperty("settings.registration.cinematicUi.resourcePack.sha1", "");
+
+    @Comment({
+        "Require players to accept the cinematic resource pack.",
+        "Only applies when a resource pack URL is configured."
+    })
+    public static final Property<Boolean> CINEMATIC_RESOURCE_PACK_REQUIRED =
+        newProperty("settings.registration.cinematicUi.resourcePack.required", false);
+
 
     private RegistrationSettings() {
     }

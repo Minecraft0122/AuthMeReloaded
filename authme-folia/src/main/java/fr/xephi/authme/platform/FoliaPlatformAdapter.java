@@ -2,6 +2,7 @@ package fr.xephi.authme.platform;
 
 import fr.xephi.authme.AuthMe;
 import fr.xephi.authme.listener.FoliaChatListener;
+import fr.xephi.authme.listener.PaperCinematicLoginListener;
 import fr.xephi.authme.listener.PaperLoginValidationListener;
 import fr.xephi.authme.listener.FoliaPlayerSpawnLocationListener;
 import fr.xephi.authme.listener.PaperDialogFlowListener;
@@ -114,6 +115,7 @@ public class FoliaPlatformAdapter extends AbstractPaperPlatformAdapter {
             super.getListeners(),
             Arrays.asList(
                 FoliaChatListener.class,
+                PaperCinematicLoginListener.class,
                 PaperDialogFlowListener.class,
                 PaperProxyAutoLoginListener.class,
                 FoliaPlayerSpawnLocationListener.class,

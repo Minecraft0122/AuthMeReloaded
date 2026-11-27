@@ -361,6 +361,15 @@ settings:
                 # Requires Minecraft 1.21.6+ on Spigot, or 1.21.11+ on Paper.
                 # On older server versions, this option is automatically ignored.
                 enable: true
+        cinematicUi:
+            resourcePack:
+                # Optional Paper/Folia login-screen resource pack, hosted by your server or CDN.
+                # Leave empty to keep the vanilla world as the background.
+                url: ''
+                # SHA-1 checksum of the ZIP, exactly 40 hexadecimal characters; empty disables checksum validation.
+                sha1: ''
+                # When true, clients that decline or cannot load the pack are disconnected by the server.
+                required: false
     # Enable to display the welcome message (welcome.txt) after a login
     # You can use colors in this welcome.txt + some replaced strings:
     # {PLAYER}: player name, {ONLINE}: display number of online players,
