@@ -165,6 +165,20 @@ public final class RegistrationSettings implements SettingsHolder {
     public static final Property<Boolean> USE_DIALOG_UI =
         newProperty("settings.registration.dialog.postJoin.enable", true);
 
+    @Comment({"Enable the post-join cinematic presentation on Paper/Folia.",
+        "Does not disable pre-join dialogs."})
+    public static final Property<Boolean> CINEMATIC_ENABLED =
+        newProperty("settings.registration.cinematicUi.enabled", true);
+
+    @Comment({"Resource pack font key for the background glyph.",
+        "Only used after this UI's pack loads successfully."})
+    public static final Property<String> CINEMATIC_BACKGROUND_FONT =
+        newProperty("settings.registration.cinematicUi.background.font", "authme:cinematic");
+
+    @Comment("Text containing the background glyph, e.g. U+E100. Empty disables the image overlay.")
+    public static final Property<String> CINEMATIC_BACKGROUND_GLYPH =
+        newProperty("settings.registration.cinematicUi.background.glyph", "");
+
     @Comment({
         "Send a cinematic login resource pack to players on Paper/Folia.",
         "The pack must be hosted at the configured URL; leave URL empty to disable it."

@@ -362,6 +362,13 @@ settings:
                 # On older server versions, this option is automatically ignored.
                 enable: true
         cinematicUi:
+            # Paper/Folia presentation after the player joins the world.
+            enabled: true
+            background:
+                # Only displayed after the resource pack below reports SUCCESSFULLY_LOADED.
+                font: 'authme:cinematic'
+                # Empty keeps the vanilla title. Set to "\uE100" for the example font contract.
+                glyph: ''
             resourcePack:
                 # Optional Paper/Folia login-screen resource pack, hosted by your server or CDN.
                 # Leave empty to keep the vanilla world as the background.
