@@ -177,7 +177,7 @@ public final class RegistrationSettings implements SettingsHolder {
 
     @Comment("Text containing the background glyph, e.g. U+E100. Empty disables the image overlay.")
     public static final Property<String> CINEMATIC_BACKGROUND_GLYPH =
-        newProperty("settings.registration.cinematicUi.background.glyph", "");
+        newProperty("settings.registration.cinematicUi.background.glyph", "\uE100");
 
     @Comment({
         "Send a cinematic login resource pack to players on Paper/Folia.",

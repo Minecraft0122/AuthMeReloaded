@@ -367,8 +367,8 @@ settings:
             background:
                 # Only displayed after the resource pack below reports SUCCESSFULLY_LOADED.
                 font: 'authme:cinematic'
-                # Empty keeps the vanilla title. Set to "\uE100" for the example font contract.
-                glyph: ''
+                # U+E100 selects background 1; U+E101 selects background 2. Empty keeps the vanilla title.
+                glyph: "\uE100"
             resourcePack:
                 # Optional Paper/Folia login-screen resource pack, hosted by your server or CDN.
                 # Leave empty to keep the vanilla world as the background.

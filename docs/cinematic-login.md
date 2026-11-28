@@ -31,7 +31,21 @@ settings:
 
 准备一张暗色横向 PNG，建议 16:9，并在中间为原生 Dialog 留出低对比度区域。
 不要在图中画密码输入框、按钮或验证码，实际交互由原生表单完成。
-背景、黑边和 Logo 可以画在同一张图上；本仓库暂未附赠生成式背景画。
+背景、黑边和 Logo 可以画在同一张图上。本仓库已保存用户提供的两张 854×480 原图：
+
+| 背景 | 路径 | glyph 配置（YAML 双引号） |
+| --- | --- | --- |
+| 第一张（默认） | `assets/cinematic/background-01.png` | `"\uE100"` |
+| 第二张 | `assets/cinematic/background-02.png` | `"\uE101"` |
+
+两张图片原样保留，不裁剪、不调色。不自动轮播；选择一个 glyph 即显示对应背景。
+已有配置中的空 glyph 会继续保留，需要手动改成上述值，插件不覆盖管理员配置。
+
+把两张图打进同一个资源包：
+
+```powershell
+python tools/build_cinematic_pack.py assets/cinematic/background-01.png authme-login.zip --alternate assets/cinematic/background-02.png --pack-format <目标客户端的资源包格式编号>
+```
 
 `tools/build_cinematic_pack.py` 只依赖 Python 标准库。执行：
 
@@ -43,8 +57,9 @@ python tools/build_cinematic_pack.py background.png authme-login.zip --pack-form
 输出 ZIP 及 `.zip.sha1` 校验和文件。已有的 ZIP 不会被覆盖。
 ZIP 根目录有 `pack.mcmeta`，并包含：
 
-- `assets/authme/font/cinematic.json`：将 U+E100 映射为图片。
-- `assets/authme/textures/ui/background.png`：原始 PNG。
+- `assets/authme/font/cinematic.json`：将 U+E100 映射为第一张图，指定 `--alternate` 时再将 U+E101 映射为第二张图。
+- `assets/authme/textures/ui/background-01.png`：第一张原始 PNG。
+- `assets/authme/textures/ui/background-02.png`：指定 `--alternate` 时包含的第二张原始 PNG。
 
 可通过 `--height`（默认 256）和 `--ascent`（默认 128）调整字体显示尺寸和纵向位置。
 Title 的客户端布局固定，并非响应式全屏画布。不同 GUI Scale、分辨率、窗口比例和
