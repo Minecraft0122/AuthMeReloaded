@@ -41,14 +41,18 @@ class PaperCinematicLoginListenerTest {
     @Mock private AuthMe plugin;
     @Mock private Player player;
     @Mock private CancellableTask task;
+    @Mock private CinematicPackHost packHost;
+    @Mock private CinematicClientVersion clientVersion;
 
     @BeforeEach
     void setUp() {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
+        when(clientVersion.supportsCinematic(player)).thenReturn(true);
         when(listenerService.shouldCancelEvent(player)).thenReturn(true);
         when(commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED)).thenReturn(true);
         when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL)).thenReturn("");
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_REQUIRED)).thenReturn(false);
         doAnswer(invocation -> { invocation.<Runnable>getArgument(1).run(); return null; })
             .when(bukkitService).scheduleSyncDelayedTask(eq(player), any(Runnable.class), anyLong());
         when(bukkitService.runTaskTimer(eq(player), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
@@ -56,6 +60,26 @@ class PaperCinematicLoginListenerTest {
 
     private void join() {
         listener.onJoin(new PlayerJoinEvent(player, (String) null));
+    }
+
+    @Test
+    void legacyClientGetsNoCinematicHudOrResourcePack() {
+        when(clientVersion.supportsCinematic(player)).thenReturn(false);
+        join();
+        verify(player, never()).showTitle(any(Title.class));
+        verify(player, never()).showBossBar(any(BossBar.class));
+        verify(player, never()).addResourcePack(any(), any(), any(), any(), anyBoolean());
+        verifyNoInteractions(packHost);
+    }
+
+    @Test
+    void generatedPackUsesItsActualUrlAndHash() {
+        String hash = "1234567890123456789012345678901234567890";
+        when(packHost.getPack()).thenReturn(new CinematicPackHost.Pack("http://example.com:8088/pack.zip", hash));
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_BACKGROUND_GLYPH)).thenReturn("");
+        join();
+        verify(player).addResourcePack(any(UUID.class), eq("http://example.com:8088/pack.zip"),
+            eq(java.util.HexFormat.of().parseHex(hash)), any(String.class), eq(false));
     }
 
     @Test

@@ -49,6 +49,10 @@ public final class PaperCinematicLoginListener implements Listener {
     private BukkitService bukkitService;
     @Inject
     private AuthMe plugin;
+    @Inject
+    private CinematicPackHost packHost;
+    @Inject
+    private CinematicClientVersion clientVersion;
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
@@ -85,6 +89,7 @@ public final class PaperCinematicLoginListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDisable(PluginDisableEvent event) {
         if (event.getPlugin() == plugin) {
+            packHost.close();
             for (Session session : sessions.values()) {
                 // Only audience packets and task cancellation; no world/entity state is mutated here.
                 // Scheduling a new task is not possible once the plugin is disabling.
@@ -122,7 +127,8 @@ public final class PaperCinematicLoginListener implements Listener {
 
     private void start(Player player) {
         if (!player.isOnline() || !commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED)
-            || !listenerService.shouldCancelEvent(player) || sessions.containsKey(player.getUniqueId())) {
+            || !listenerService.shouldCancelEvent(player) || sessions.containsKey(player.getUniqueId())
+            || !clientVersion.supportsCinematic(player)) {
             return;
         }
         Session session = new Session(player);
@@ -148,8 +154,16 @@ public final class PaperCinematicLoginListener implements Listener {
 
     private void sendResourcePack(Session session) {
         String url = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL).trim();
+        String hash;
         if (url.isEmpty()) {
-            return;
+            CinematicPackHost.Pack hosted = packHost.getPack();
+            if (hosted == null) {
+                return;
+            }
+            url = hosted.url();
+            hash = hosted.sha1();
+        } else {
+            hash = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_HASH).trim();
         }
         try {
             URI uri = URI.create(url);
@@ -157,7 +171,6 @@ public final class PaperCinematicLoginListener implements Listener {
                 || uri.getHost() == null) {
                 return;
             }
-            String hash = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_HASH).trim();
             if (!hash.isEmpty() && !hash.matches("(?i)[0-9a-f]{40}")) {
                 return;
             }
