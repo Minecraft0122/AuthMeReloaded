@@ -25,6 +25,7 @@ import fr.xephi.authme.process.SyncProcessManager;
 import fr.xephi.authme.security.PasswordSecurity;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CommonService;
+import fr.xephi.authme.service.FloodgateService;
 import fr.xephi.authme.service.DialogStateService;
 import fr.xephi.authme.service.DialogWindowService;
 import fr.xephi.authme.service.SessionService;
@@ -59,6 +60,8 @@ public class AsynchronousLogin implements AsynchronousProcess {
 
     @Inject
     private CommonService service;
+    @Inject
+    private FloodgateService floodgateService;
 
     @Inject
     private PlayerCache playerCache;
@@ -326,6 +329,7 @@ public class AsynchronousLogin implements AsynchronousProcess {
             auth.setRealName(player.getName());
             auth.setLastLogin(System.currentTimeMillis());
             auth.setLastIp(ip);
+            floodgateService.recordClientType(auth, player);
             dataSource.updateSession(auth);
 
             // TODO: send an update when a messaging service will be implemented (SESSION)

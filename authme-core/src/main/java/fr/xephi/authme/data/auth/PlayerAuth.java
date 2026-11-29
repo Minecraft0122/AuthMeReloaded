@@ -45,6 +45,7 @@ public class PlayerAuth {
     private float pitch;
     private UUID uuid;
     private UUID premiumUuid;
+    private ClientType clientType = ClientType.UNKNOWN;
 
     /**
      * Hidden constructor.
@@ -192,6 +193,14 @@ public class PlayerAuth {
         this.premiumUuid = premiumUuid;
     }
 
+    public ClientType getClientType() {
+        return clientType;
+    }
+
+    public void setClientType(ClientType clientType) {
+        this.clientType = checkNotNull(clientType);
+    }
+
     public boolean isPremium() {
         return premiumUuid != null;
     }
@@ -248,6 +257,7 @@ public class PlayerAuth {
         private float pitch;
         private UUID uuid;
         private UUID premiumUuid;
+        private ClientType clientType = ClientType.UNKNOWN;
 
         /**
          * Creates a PlayerAuth object.
@@ -275,6 +285,7 @@ public class PlayerAuth {
             auth.pitch = pitch;
             auth.uuid = uuid;
             auth.premiumUuid = premiumUuid;
+            auth.clientType = clientType;
             return auth;
         }
 
@@ -384,6 +395,11 @@ public class PlayerAuth {
 
         public Builder uuid(UUID uuid) {
             this.uuid = uuid;
+            return this;
+        }
+
+        public Builder clientType(ClientType clientType) {
+            this.clientType = checkNotNull(clientType);
             return this;
         }
 

@@ -1,6 +1,7 @@
 package fr.xephi.authme.process.register;
 
 import ch.jalu.injector.factory.SingletonStore;
+import fr.xephi.authme.data.auth.ClientType;
 import fr.xephi.authme.data.auth.PlayerAuth;
 import fr.xephi.authme.data.auth.PlayerCache;
 import fr.xephi.authme.datasource.DataSource;
@@ -12,6 +13,7 @@ import fr.xephi.authme.process.register.executors.RegistrationMethod;
 import fr.xephi.authme.process.register.executors.RegistrationParameters;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CommonService;
+import fr.xephi.authme.service.FloodgateService;
 import fr.xephi.authme.settings.properties.RegistrationSettings;
 import fr.xephi.authme.settings.properties.RestrictionSettings;
 import fr.xephi.authme.util.InternetProtocolUtils;
@@ -19,8 +21,10 @@ import fr.xephi.authme.util.PlayerUtils;
 import org.bukkit.entity.Player;
 
 import javax.inject.Inject;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static fr.xephi.authme.permission.PlayerStatePermission.ALLOW_MULTIPLE_ACCOUNTS;
 
@@ -28,6 +32,12 @@ import static fr.xephi.authme.permission.PlayerStatePermission.ALLOW_MULTIPLE_AC
  * Asynchronous processing of a request for registration.
  */
 public class AsyncRegister implements AsynchronousProcess {
+
+    private static final Object[] REGISTRATION_LOCKS = new Object[64];
+
+    static {
+        Arrays.setAll(REGISTRATION_LOCKS, i -> new Object());
+    }
 
     @Inject
     private DataSource database;
@@ -37,6 +47,8 @@ public class AsyncRegister implements AsynchronousProcess {
     private BukkitService bukkitService;
     @Inject
     private CommonService service;
+    @Inject
+    private FloodgateService floodgateService;
     @Inject
     private SingletonStore<RegistrationExecutor> registrationExecutorFactory;
 
@@ -51,12 +63,20 @@ public class AsyncRegister implements AsynchronousProcess {
      * @param <P>        parameters type
      */
     public <P extends RegistrationParameters> void register(RegistrationMethod<P> variant, P parameters) {
-        if (preRegisterCheck(variant, parameters.getPlayer())) {
-            RegistrationExecutor<P> executor = registrationExecutorFactory.getSingleton(variant.getExecutorClass());
-            if (executor.isRegistrationAdmitted(parameters)) {
-                executeRegistration(parameters, executor);
+        String ip = parameters.getPlayer().getAddress() == null
+            ? "" : PlayerUtils.getPlayerIp(parameters.getPlayer());
+        Object lock = REGISTRATION_LOCKS[Math.floorMod(ip.hashCode(), REGISTRATION_LOCKS.length)];
+        RegistrationExecutor<P> executor;
+        synchronized (lock) {
+            if (!preRegisterCheck(variant, parameters.getPlayer())) {
+                return;
+            }
+            executor = registrationExecutorFactory.getSingleton(variant.getExecutorClass());
+            if (!executor.isRegistrationAdmitted(parameters) || !executeRegistration(parameters, executor)) {
+                return;
             }
         }
+        executor.executePostPersistAction(parameters);
     }
 
     /**
@@ -95,15 +115,17 @@ public class AsyncRegister implements AsynchronousProcess {
      * @param parameters the registration parameters
      * @param executor   the executor to perform the registration process with
      * @param <P>        registration params type
+     * @return whether the account was persisted
      */
     private <P extends RegistrationParameters>
-    void executeRegistration(P parameters, RegistrationExecutor<P> executor) {
+    boolean executeRegistration(P parameters, RegistrationExecutor<P> executor) {
         PlayerAuth auth = executor.buildPlayerAuth(parameters);
+        floodgateService.recordClientType(auth, parameters.getPlayer());
         if (database.saveAuth(auth)) {
-            executor.executePostPersistAction(parameters);
-        } else {
-            service.send(parameters.getPlayer(), MessageKey.ERROR);
+            return true;
         }
+        service.send(parameters.getPlayer(), MessageKey.ERROR);
+        return false;
     }
 
     /**
@@ -119,7 +141,20 @@ public class AsyncRegister implements AsynchronousProcess {
         if (maxRegPerIp > 0
             && !InternetProtocolUtils.isLoopbackAddress(ip)
             && !service.hasPermission(player, ALLOW_MULTIPLE_ACCOUNTS)) {
-            List<String> otherAccounts = database.getAllAuthsByIp(ip);
+            List<String> otherAccounts = database.getRegistrationAccountsByIp(ip);
+            if (otherAccounts == null) {
+                service.send(player, MessageKey.ERROR);
+                return false;
+            }
+            if (service.getProperty(RestrictionSettings.SEPARATE_FLOODGATE_REGISTRATION_LIMITS)
+                && floodgateService.isAvailable()) {
+                ClientType clientType = floodgateService.getClientType(player);
+                otherAccounts = otherAccounts.stream().filter(name -> {
+                    ClientType storedType = floodgateService.getStoredClientType(database.getAuth(name));
+                    return clientType == ClientType.UNKNOWN || storedType == ClientType.UNKNOWN
+                        || storedType == clientType;
+                }).collect(Collectors.toList());
+            }
             if (otherAccounts.size() >= maxRegPerIp) {
                 service.send(player, MessageKey.MAX_REGISTER_EXCEEDED, Integer.toString(maxRegPerIp),
                     Integer.toString(otherAccounts.size()), String.join(", ", otherAccounts));

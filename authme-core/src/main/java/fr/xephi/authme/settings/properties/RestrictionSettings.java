@@ -35,6 +35,13 @@ public final class RestrictionSettings implements SettingsHolder {
     public static final Property<Integer> MAX_REGISTRATION_PER_IP =
         newProperty("settings.restrictions.maxRegPerIp", 1);
 
+    @Comment({"Apply maxRegPerIp separately to Java and Bedrock accounts when Floodgate is installed.",
+        "With maxRegPerIp: 1, each IP can register one Java and one Bedrock account.",
+        "Requires Floodgate on this backend.",
+        "Unknown legacy accounts count against both limits until their next login."})
+    public static final Property<Boolean> SEPARATE_FLOODGATE_REGISTRATION_LIMITS =
+        newProperty("settings.restrictions.separateFloodgateRegistrationLimits", true);
+
     @Comment("Minimum allowed username length")
     public static final Property<Integer> MIN_NICKNAME_LENGTH =
         newProperty("settings.restrictions.minNicknameLength", 3);

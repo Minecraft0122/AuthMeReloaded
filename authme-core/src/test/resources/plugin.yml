@@ -9,6 +9,7 @@ main: fr.xephi.authme.AuthMe
 version: 5.7.0-SNAPSHOT
 api-version: 1.16
 softdepend:
+    - floodgate
     - Vault
     - LuckPerms
     - Multiverse-Core

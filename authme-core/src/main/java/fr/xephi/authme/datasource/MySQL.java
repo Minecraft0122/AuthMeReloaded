@@ -4,6 +4,7 @@ import com.google.common.annotations.VisibleForTesting;
 import com.zaxxer.hikari.HikariDataSource;
 import com.zaxxer.hikari.pool.HikariPool.PoolInitializationException;
 import fr.xephi.authme.ConsoleLogger;
+import fr.xephi.authme.data.auth.ClientType;
 import fr.xephi.authme.data.auth.PlayerAuth;
 import fr.xephi.authme.datasource.columnshandler.AuthMeColumnsHandler;
 import fr.xephi.authme.datasource.mysqlextensions.MySqlExtension;
@@ -295,6 +296,11 @@ public class MySQL extends AbstractSqlDataSource implements SqlConnectionSource 
                     + " ADD COLUMN " + col.PLAYER_UUID + " VARCHAR(36)");
             }
 
+            if (isColumnMissing(md, col.CLIENT_TYPE)) {
+                st.executeUpdate("ALTER TABLE " + tableName
+                    + " ADD COLUMN " + col.CLIENT_TYPE + " VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN'");
+            }
+
             if (!col.PREMIUM_UUID.isEmpty() && isColumnMissing(md, col.PREMIUM_UUID)) {
                 st.executeUpdate("ALTER TABLE " + tableName
                     + " ADD COLUMN " + col.PREMIUM_UUID + " VARCHAR(36)");
@@ -517,6 +523,7 @@ public class MySQL extends AbstractSqlDataSource implements SqlConnectionSource 
             .locPitch(row.getFloat(col.LASTLOC_PITCH))
             .uuid(uuid)
             .premiumUuid(premiumUuid)
+            .clientType(ClientType.fromDatabase(row.getString(col.CLIENT_TYPE)))
             .build();
     }
 }

@@ -10,8 +10,11 @@ import fr.xephi.authme.datasource.columnshandler.AuthMeColumnsHandler;
 import fr.xephi.authme.security.crypts.HashedPassword;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import static ch.jalu.datasourcecolumns.data.UpdateValues.with;
 import static ch.jalu.datasourcecolumns.predicate.StandardPredicates.eq;
@@ -55,7 +58,7 @@ public abstract class AbstractSqlDataSource implements DataSource {
         return columnsHandler.insert(auth,
             AuthMeColumns.NAME, AuthMeColumns.NICK_NAME, AuthMeColumns.PASSWORD, AuthMeColumns.SALT,
             AuthMeColumns.EMAIL, AuthMeColumns.REGISTRATION_DATE, AuthMeColumns.REGISTRATION_IP,
-            AuthMeColumns.UUID);
+            AuthMeColumns.UUID, AuthMeColumns.CLIENT_TYPE);
     }
 
     @Override
@@ -71,7 +74,8 @@ public abstract class AbstractSqlDataSource implements DataSource {
 
     @Override
     public boolean updateSession(PlayerAuth auth) {
-        return columnsHandler.update(auth, AuthMeColumns.LAST_IP, AuthMeColumns.LAST_LOGIN, AuthMeColumns.NICK_NAME);
+        return columnsHandler.update(auth, AuthMeColumns.LAST_IP, AuthMeColumns.LAST_LOGIN,
+            AuthMeColumns.NICK_NAME, AuthMeColumns.CLIENT_TYPE);
     }
 
     @Override
@@ -100,6 +104,19 @@ public abstract class AbstractSqlDataSource implements DataSource {
         } catch (SQLException e) {
             logSqlException(e);
             return Collections.emptyList();
+        }
+    }
+
+    @Override
+    public List<String> getRegistrationAccountsByIp(String ip) {
+        try {
+            Set<String> accounts = new LinkedHashSet<>(
+                columnsHandler.retrieve(eq(AuthMeColumns.REGISTRATION_IP, ip), AuthMeColumns.NAME));
+            accounts.addAll(columnsHandler.retrieve(eq(AuthMeColumns.LAST_IP, ip), AuthMeColumns.NAME));
+            return new ArrayList<>(accounts);
+        } catch (SQLException e) {
+            logSqlException(e);
+            return null; // Fail closed: an unavailable database must not grant another quota slot.
         }
     }
 

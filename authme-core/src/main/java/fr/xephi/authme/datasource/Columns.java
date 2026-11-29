@@ -32,6 +32,7 @@ public final class Columns {
     public final String REGISTRATION_IP;
     public final String PLAYER_UUID;
     public final String PREMIUM_UUID;
+    public final String CLIENT_TYPE;
 
     public Columns(Settings settings) {
         NAME              = settings.getProperty(DatabaseSettings.MYSQL_COL_NAME);
@@ -56,6 +57,7 @@ public final class Columns {
         REGISTRATION_IP   = settings.getProperty(DatabaseSettings.MYSQL_COL_REGISTER_IP);
         PLAYER_UUID       = settings.getProperty(DatabaseSettings.MYSQL_COL_PLAYER_UUID);
         PREMIUM_UUID      = settings.getProperty(DatabaseSettings.MYSQL_COL_PREMIUM_UUID);
+        CLIENT_TYPE       = settings.getProperty(DatabaseSettings.MYSQL_COL_CLIENT_TYPE);
     }
 
 }

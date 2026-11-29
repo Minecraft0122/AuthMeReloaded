@@ -12,6 +12,7 @@ import fr.xephi.authme.process.register.executors.RegistrationMethod;
 import fr.xephi.authme.process.register.executors.TwoFactorRegisterParams;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CommonService;
+import fr.xephi.authme.service.FloodgateService;
 import fr.xephi.authme.settings.properties.RegistrationSettings;
 import fr.xephi.authme.settings.properties.RestrictionSettings;
 import org.bukkit.entity.Player;
@@ -45,6 +46,8 @@ class AsyncRegisterTest {
     private CommonService commonService;
     @Mock
     private BukkitService bukkitService;
+    @Mock
+    private FloodgateService floodgateService;
     @Mock
     private DataSource dataSource;
     @Mock

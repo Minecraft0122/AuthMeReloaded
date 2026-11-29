@@ -3,6 +3,7 @@ package fr.xephi.authme.datasource;
 import ch.jalu.datasourcecolumns.data.DataSourceValue;
 import ch.jalu.datasourcecolumns.data.DataSourceValueImpl;
 import com.google.common.collect.Lists;
+import fr.xephi.authme.data.auth.ClientType;
 import fr.xephi.authme.data.auth.PlayerAuth;
 import fr.xephi.authme.security.crypts.HashedPassword;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,40 @@ public abstract class AbstractDataSourceIntegrationTest {
     }
 
     protected abstract DataSource getDataSource(String saltColumn);
+
+    @Test
+    void shouldPersistClientTypeForOfflineAccounts() {
+        DataSource source = getDataSource();
+        PlayerAuth bedrock = PlayerAuth.builder().name("bedrock").registrationIp("203.0.113.7")
+            .clientType(ClientType.BEDROCK).build();
+        assertThat(source.saveAuth(bedrock), equalTo(true));
+        // Recreate the data source to ensure this does not rely on in-memory player state.
+        assertThat(getDataSource().getAuth("bedrock").getClientType(), equalTo(ClientType.BEDROCK));
+        assertThat(source.getAuth("bobby").getClientType(), equalTo(ClientType.UNKNOWN));
+        PlayerAuth legacy = source.getAuth("bobby");
+        legacy.setClientType(ClientType.JAVA);
+        assertThat(source.updateSession(legacy), equalTo(true));
+        assertThat(getDataSource().getAuth("bobby").getClientType(), equalTo(ClientType.JAVA));
+    }
+
+    @Test
+    void shouldCountRegistrationIpBeforeFirstLoginAndDeduplicateLastIp() {
+        DataSource source = getDataSource();
+        String ip = "203.0.113.7";
+        PlayerAuth account = PlayerAuth.builder().name("newaccount").registrationIp(ip)
+            .clientType(ClientType.JAVA).build();
+        assertThat(source.saveAuth(account), equalTo(true));
+        assertThat(source.getRegistrationAccountsByIp(ip), contains("newaccount"));
+        account.setLastIp(ip);
+        source.updateSession(account);
+        assertThat(source.getRegistrationAccountsByIp(ip), contains("newaccount"));
+        account.setLastIp("203.0.113.8");
+        source.updateSession(account);
+        assertThat(source.getRegistrationAccountsByIp(ip), contains("newaccount"));
+        assertThat(source.getRegistrationAccountsByIp("203.0.113.8"), contains("newaccount"));
+        source.removeAuth("newaccount");
+        assertThat(source.getRegistrationAccountsByIp(ip), empty());
+    }
 
     @Test
     void shouldReturnIfAuthIsAvailableOrNot() {
