@@ -205,6 +205,11 @@ public class CacheDataSource implements DataSource, SqlConnectionSource {
     }
 
     @Override
+    public List<String> getRegistrationAccountsByIp(String ip) {
+        return source.getRegistrationAccountsByIp(ip);
+    }
+
+    @Override
     public int countAuthsByEmail(String email) {
         return source.countAuthsByEmail(email);
     }

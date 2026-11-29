@@ -383,6 +383,10 @@
 
     <repositories>
         <repository>
+            <id>opencollab</id>
+            <url>https://repo.opencollab.dev/main/</url>
+        </repository>
+        <repository>
             <id>viaversion</id>
             <url>https://repo.viaversion.com</url>
         </repository>

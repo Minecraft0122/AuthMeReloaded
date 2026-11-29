@@ -20,6 +20,7 @@ import fr.xephi.authme.security.PasswordSecurity;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CancellableTask;
 import fr.xephi.authme.service.CommonService;
+import fr.xephi.authme.service.FloodgateService;
 import fr.xephi.authme.service.DialogStateService;
 import fr.xephi.authme.service.DialogWindowService;
 import fr.xephi.authme.service.SessionService;
@@ -67,6 +68,8 @@ class AsynchronousLoginTest {
     @Spy
     private AsynchronousLogin asynchronousLogin;
 
+    @Mock
+    private FloodgateService floodgateService;
     @Mock
     private DataSource dataSource;
     @Mock
@@ -394,6 +397,9 @@ class AsynchronousLoginTest {
         asynchronousLogin.performLogin(player, auth);
 
         // then
+        var persistenceOrder = org.mockito.Mockito.inOrder(floodgateService, dataSource);
+        persistenceOrder.verify(floodgateService).recordClientType(auth, player);
+        persistenceOrder.verify(dataSource).updateSession(auth);
         verify(playerCache).updatePlayer(auth);
         verify(playerCache).removePlayer("bobby");
         verify(dataSource).setUnlogged("bobby");

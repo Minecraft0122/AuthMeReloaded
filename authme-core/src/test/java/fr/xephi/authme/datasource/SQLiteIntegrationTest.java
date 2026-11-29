@@ -2,6 +2,7 @@ package fr.xephi.authme.datasource;
 
 import ch.jalu.configme.properties.Property;
 import fr.xephi.authme.TestHelper;
+import fr.xephi.authme.data.auth.ClientType;
 import fr.xephi.authme.data.auth.PlayerAuth;
 import fr.xephi.authme.settings.Settings;
 import fr.xephi.authme.settings.properties.DatabaseSettings;
@@ -76,6 +77,19 @@ class SQLiteIntegrationTest extends AbstractDataSourceIntegrationTest {
     @AfterEach
     void closeConnection() {
         silentClose(con);
+    }
+
+    @Test
+    void shouldAddClientTypeToExistingDatabaseWithoutChangingAccounts() throws SQLException {
+        try (Statement statement = con.createStatement()) {
+            statement.execute("ALTER TABLE authme DROP COLUMN client_type");
+        }
+        SQLite source = new SQLite(settings, null, con);
+        source.setup();
+        assertThat(source.getAllAuths(), hasSize(2));
+        assertThat(source.getAuth("bobby").getClientType(), equalTo(ClientType.UNKNOWN));
+        assertThat(source.getAuth("bobby").getUuid(),
+            equalTo(UUID.fromString("a8674b3e-7c1a-4cfa-8f37-1c6e7d2b9f44")));
     }
 
     @Test

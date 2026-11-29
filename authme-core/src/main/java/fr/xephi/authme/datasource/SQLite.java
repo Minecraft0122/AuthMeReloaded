@@ -3,6 +3,7 @@ package fr.xephi.authme.datasource;
 import ch.jalu.datasourcecolumns.data.DataSourceValue;
 import com.google.common.annotations.VisibleForTesting;
 import fr.xephi.authme.ConsoleLogger;
+import fr.xephi.authme.data.auth.ClientType;
 import fr.xephi.authme.data.auth.PlayerAuth;
 import fr.xephi.authme.datasource.columnshandler.AuthMeColumnsHandler;
 import fr.xephi.authme.output.ConsoleLoggerFactory;
@@ -196,6 +197,11 @@ public class SQLite extends AbstractSqlDataSource {
             if (!col.PLAYER_UUID.isEmpty() && isColumnMissing(md, col.PLAYER_UUID)) {
                 st.executeUpdate("ALTER TABLE " + tableName
                     + " ADD COLUMN " + col.PLAYER_UUID + " VARCHAR(36)");
+            }
+
+            if (isColumnMissing(md, col.CLIENT_TYPE)) {
+                st.executeUpdate("ALTER TABLE " + tableName
+                    + " ADD COLUMN " + col.CLIENT_TYPE + " VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN'");
             }
 
             if (!col.PREMIUM_UUID.isEmpty() && isColumnMissing(md, col.PREMIUM_UUID)) {
@@ -401,6 +407,7 @@ public class SQLite extends AbstractSqlDataSource {
             .locPitch(row.getFloat(col.LASTLOC_PITCH))
             .uuid(uuid)
             .premiumUuid(premiumUuid)
+            .clientType(ClientType.fromDatabase(row.getString(col.CLIENT_TYPE)))
             .build();
     }
 
@@ -481,6 +488,11 @@ public class SQLite extends AbstractSqlDataSource {
     @Override
     public synchronized boolean updateQuitLoc(PlayerAuth auth) {
         return super.updateQuitLoc(auth);
+    }
+
+    @Override
+    public synchronized List<String> getRegistrationAccountsByIp(String ip) {
+        return super.getRegistrationAccountsByIp(ip);
     }
 
     @Override

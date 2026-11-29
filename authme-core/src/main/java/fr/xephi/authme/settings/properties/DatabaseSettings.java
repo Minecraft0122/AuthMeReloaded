@@ -143,6 +143,10 @@ public final class DatabaseSettings implements SettingsHolder {
     public static final Property<String> MYSQL_COL_PREMIUM_UUID =
         newProperty("DataSource.mySQLColumnPremiumUUID", "premiumUUID");
 
+    @Comment("Column storing the client edition for registration limits (JAVA, BEDROCK or UNKNOWN)")
+    public static final Property<String> MYSQL_COL_CLIENT_TYPE =
+        newProperty("DataSource.mySQLColumnClientType", "client_type");
+
     @Comment("Column for storing players groups")
     public static final Property<String> MYSQL_COL_GROUP =
         newProperty("ExternalBoardOptions.mySQLColumnGroup", "");

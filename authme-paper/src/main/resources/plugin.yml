@@ -9,6 +9,7 @@ main: ${pluginDescription.main}
 version: ${pluginDescription.version}
 api-version: ${plugin.api-version}
 softdepend:
+    - floodgate
     - Vault
     - LuckPerms
     - Multiverse-Core

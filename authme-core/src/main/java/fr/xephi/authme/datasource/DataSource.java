@@ -120,6 +120,14 @@ public interface DataSource extends Reloadable {
     List<String> getAllAuthsByIp(String ip);
 
     /**
+     * Finds accounts by registration or last-login IP, including accounts which have never logged in.
+     *
+     * @param ip IP address to check
+     * @return distinct account names, or null if the database query failed
+     */
+    List<String> getRegistrationAccountsByIp(String ip);
+
+    /**
      * Return the number of accounts associated with the given email address.
      *
      * @param email The email address to look up

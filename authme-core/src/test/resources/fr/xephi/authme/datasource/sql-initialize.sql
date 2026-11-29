@@ -20,6 +20,7 @@ CREATE TABLE authme (
     realname VARCHAR(255) NOT NULL DEFAULT 'Player',
     salt varchar(255),
     hasSession INT NOT NULL DEFAULT '0',
+    client_type VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN',
     premiumUUID VARCHAR(36),
     playerUUID VARCHAR(36)
 );
