@@ -165,6 +165,64 @@ public final class RegistrationSettings implements SettingsHolder {
     public static final Property<Boolean> USE_DIALOG_UI =
         newProperty("settings.registration.dialog.postJoin.enable", true);
 
+    @Comment({"Enable the post-join cinematic presentation on Paper/Folia.",
+        "Does not disable pre-join dialogs."})
+    public static final Property<Boolean> CINEMATIC_ENABLED =
+        newProperty("settings.registration.cinematicUi.enabled", true);
+
+    @Comment({"Resource pack font key for the background glyph.",
+        "Only used after this UI's pack loads successfully."})
+    public static final Property<String> CINEMATIC_BACKGROUND_FONT =
+        newProperty("settings.registration.cinematicUi.background.font", "authme:cinematic");
+
+    @Comment("Text containing the background glyph, e.g. U+E100. Empty disables the image overlay.")
+    public static final Property<String> CINEMATIC_BACKGROUND_GLYPH =
+        newProperty("settings.registration.cinematicUi.background.glyph", "\uE100");
+
+    @Comment({
+        "Send a cinematic login resource pack to players on Paper/Folia.",
+        "External ZIP URL. Leave empty to use the built-in resource pack host."
+    })
+    public static final Property<String> CINEMATIC_RESOURCE_PACK_URL =
+        newProperty("settings.registration.cinematicUi.resourcePack.url", "");
+
+    @Comment({
+        "SHA-1 hash of the cinematic resource pack, as 40 hexadecimal characters.",
+        "Leave empty when the host does not provide a SHA-1 hash."
+    })
+    public static final Property<String> CINEMATIC_RESOURCE_PACK_HASH =
+        newProperty("settings.registration.cinematicUi.resourcePack.sha1", "");
+
+    @Comment({
+        "Require players to accept the cinematic resource pack.",
+        "Only applies when a resource pack URL is configured."
+    })
+    public static final Property<Boolean> CINEMATIC_RESOURCE_PACK_REQUIRED =
+        newProperty("settings.registration.cinematicUi.resourcePack.required", false);
+
+    @Comment({"Build and host the bundled backgrounds when the external URL is empty.",
+        "Restart to apply host changes."})
+    public static final Property<Boolean> CINEMATIC_HOST_ENABLED =
+        newProperty("settings.registration.cinematicUi.resourcePack.host.enabled", true);
+
+    @Comment({"Public HTTP(S) base URL including port, e.g. http://play.example.com:8088.",
+        "Must be reachable by players. HTTPS requires a reverse proxy with TLS."})
+    public static final Property<String> CINEMATIC_HOST_PUBLIC_URL =
+        newProperty("settings.registration.cinematicUi.resourcePack.host.publicUrl", "");
+
+    @Comment("Local address on which the resource pack HTTP server listens.")
+    public static final Property<String> CINEMATIC_HOST_BIND =
+        newProperty("settings.registration.cinematicUi.resourcePack.host.bindAddress", "0.0.0.0");
+
+    @Comment("TCP port for resource pack downloads. Open this port in the firewall / hosting panel.")
+    public static final Property<Integer> CINEMATIC_HOST_PORT =
+        newProperty("settings.registration.cinematicUi.resourcePack.host.port", 8088);
+
+    @Comment({"Highest resource pack major format accepted by the generated pack.",
+        "75 covers through Java 1.21.11; 1.21.8 uses 64."})
+    public static final Property<Integer> CINEMATIC_HOST_MAX_FORMAT =
+        newProperty("settings.registration.cinematicUi.resourcePack.host.maxPackFormat", 75);
+
 
     private RegistrationSettings() {
     }

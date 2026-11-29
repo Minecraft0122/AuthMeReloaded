@@ -19,6 +19,18 @@
         <module.java.version>21</module.java.version>
     </properties>
 
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>../assets</directory>
+                <includes><include>cinematic/*.png</include></includes>
+            </resource>
+        </resources>
+    </build>
+
     <dependencies>
         <dependency>
             <groupId>com.viaversion</groupId>
@@ -72,11 +84,11 @@
             <artifactId>datasourcecolumns</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- needed to mock core classes referencing the injector, e.g. PasswordSecurity -->
+        <!-- Injection lifecycle annotations; the platform loads injector as a runtime library. -->
         <dependency>
             <groupId>ch.jalu</groupId>
             <artifactId>injector</artifactId>
-            <scope>test</scope>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 </project>
