@@ -134,6 +134,16 @@ public class PaperBrigadierCommandRegistrarTest {
             .getList().stream().map(suggestion -> suggestion.getText()).toList(), hasItem("reg"));
     }
 
+    @Test
+    public void emailChangeAlsoExposesANativeGreedyArgument() throws Exception {
+        var node = dispatcher.getRoot().getChild("email").getChild("change").getChild("unparsed");
+        var argument = (ArgumentCommandNode<CommandSourceStack, String>) node;
+        assertThat(((StringArgumentType) argument.getType()).getType(), equalTo(StringType.GREEDY_PHRASE));
+        dispatcher.execute("email change old+tag@example.com new@example.com", sourceStack);
+        assertThat(executedCommands, contains(
+            List.of("email", "change", "old+tag@example.com", "new@example.com")));
+    }
+
     private static Collection<CommandDescription> createCommands() {
         CommandDescription authmeBase = command(List.of("authme"), "AuthMe root", List.of(), List.of());
         CommandDescription authmeRegister = command(List.of("register", "reg"),
@@ -149,7 +159,10 @@ public class PaperBrigadierCommandRegistrarTest {
         CommandDescription emailAdd = command(List.of("add", "addemail", "addmail"), "Add email",
             List.of(new CommandArgumentDescription("email", "Email", false),
                 new CommandArgumentDescription("verifyEmail", "Email verification", false)), List.of());
-        lenient().when(emailBase.getChildren()).thenReturn(List.of(emailAdd));
+        CommandDescription emailChange = command(List.of("change"), "Change email",
+            List.of(new CommandArgumentDescription("oldEmail", "Old email", false),
+                new CommandArgumentDescription("newEmail", "New email", false)), List.of());
+        lenient().when(emailBase.getChildren()).thenReturn(List.of(emailAdd, emailChange));
 
         return List.of(authmeBase, loginBase, emailBase);
     }

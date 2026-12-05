@@ -73,6 +73,34 @@ public class PaperDialogFlowListenerTest {
     private static final long SESSION_ID = 42L;
 
     @Test
+    public void configuredCinematicPackUsesProtectedPostJoinInsteadOfBlockingPreJoin() throws Exception {
+        PaperDialogFlowListener listener = new PaperDialogFlowListener();
+        CommonService common = mock(CommonService.class);
+        PreJoinDialogService sessions = mock(PreJoinDialogService.class);
+        PaperClientCapabilities capabilities = mock(PaperClientCapabilities.class);
+        DataSource data = mock(DataSource.class);
+        setField(listener, "commonService", common);
+        setField(listener, "preJoinDialogService", sessions);
+        setField(listener, "clientCapabilities", capabilities);
+        setField(listener, "dataSource", data);
+        given(common.getProperty(RegistrationSettings.USE_PREJOIN_DIALOG_UI)).willReturn(true);
+        given(common.getProperty(RegistrationSettings.CINEMATIC_ENABLED)).willReturn(true);
+        given(common.getProperty(RegistrationSettings.USE_DIALOG_UI)).willReturn(true);
+        given(common.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL))
+            .willReturn("https://example.com/login.zip");
+        PlayerConfigurationConnection connection = mockConnection("Bobby");
+        given(connection.getProfile().getId()).willReturn(UUID.randomUUID());
+        given(capabilities.supportsDialogs(connection)).willReturn(true);
+        AsyncPlayerConnectionConfigureEvent event = mock(AsyncPlayerConnectionConfigureEvent.class);
+        given(event.getConnection()).willReturn(connection);
+
+        listener.onPlayerConfigure(event);
+
+        verifyNoInteractions(sessions, data);
+        verify(connection, never()).getAudience();
+    }
+
+    @Test
     public void shouldLetLegacyClientJoinWithoutApprovingLoginOrOpeningBlockingSession() throws Exception {
         PaperDialogFlowListener listener = new PaperDialogFlowListener();
         CommonService common = mock(CommonService.class);
@@ -151,7 +179,7 @@ public class PaperDialogFlowListenerTest {
             listener.onPlayerCustomClick(event);
 
             assertThat("future must stay open so the player can retry", future.isDone(), is(false));
-            verify(connection).getAudience();
+            verify(connection, org.mockito.Mockito.times(2)).getAudience();
             verify(preJoinDialogService, never()).storePendingPasswordRegistration(anyLong(), any(), any());
         }
     }
@@ -185,6 +213,10 @@ public class PaperDialogFlowListenerTest {
 
         setup.listener.onPlayerCustomClick(setup.submitEvent("wrong"));
 
+        var closeBeforeValidation = inOrder(setup.connection.getAudience(), setup.passwordSecurity);
+        closeBeforeValidation.verify(setup.connection.getAudience()).closeDialog();
+        closeBeforeValidation.verify(setup.passwordSecurity)
+            .comparePassword("wrong", setup.auth.getPassword(), "Bobby");
         verify(setup.loginCaptchaManager).increaseLoginFailureCount("bobby");
         verify(setup.tempbanManager).increaseCount("203.0.113.5", "bobby");
         verify(setup.preJoinDialogService, never()).storePendingLoginPassword(anyLong(), anyString());
@@ -861,6 +893,7 @@ public class PaperDialogFlowListenerTest {
         given(profile.getName()).willReturn(playerName);
         PlayerConfigurationConnection connection = mock(PlayerConfigurationConnection.class);
         given(connection.getProfile()).willReturn(profile);
+        lenient().when(connection.getAudience()).thenReturn(mock(Audience.class));
         return connection;
     }
 

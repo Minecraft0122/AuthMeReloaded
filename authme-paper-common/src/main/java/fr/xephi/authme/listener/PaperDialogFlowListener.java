@@ -131,6 +131,12 @@ public class PaperDialogFlowListener implements Listener {
             return;
         }
 
+        // A resource pack can only be loaded by this presentation after joining the world.
+        // Prefer protected post-join authentication when a cinematic download is configured.
+        if (usesCinematicPostJoin()) {
+            return;
+        }
+
         String normalizedName = playerName.toLowerCase(Locale.ROOT);
         Set<String> unrestrictedNames = commonService.getProperty(RestrictionSettings.UNRESTRICTED_NAMES);
         if (unrestrictedNames.contains(normalizedName)) {
@@ -198,11 +204,13 @@ public class PaperDialogFlowListener implements Listener {
         }
 
         if (PaperDialogActionKeys.PRE_JOIN_LOGIN_SUBMIT.equals(event.getIdentifier())) {
+            connection.getAudience().closeDialog();
             processPreJoinLogin(sessionId, connection, playerName, event.getDialogResponseView());
             return;
         }
 
         if (PaperDialogActionKeys.PRE_JOIN_REGISTER_SUBMIT.equals(event.getIdentifier())) {
+            connection.getAudience().closeDialog();
             storePendingRegistration(connection, sessionId, playerName, event.getDialogResponseView());
             return;
         }
@@ -213,6 +221,16 @@ public class PaperDialogFlowListener implements Listener {
                 : null;
             completeRegisterCancellation(sessionId, kickMessage);
         }
+    }
+
+    private boolean usesCinematicPostJoin() {
+        if (!Boolean.TRUE.equals(commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED))
+            || !Boolean.TRUE.equals(commonService.getProperty(RegistrationSettings.USE_DIALOG_UI))) {
+            return false;
+        }
+        String external = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL);
+        return external != null && !external.isBlank()
+            || Boolean.TRUE.equals(commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_ENABLED));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

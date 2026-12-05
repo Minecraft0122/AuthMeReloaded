@@ -35,6 +35,8 @@ class CinematicPackHostTest {
         when(plugin.getDataFolder()).thenReturn(directory.toFile());
         when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
         when(common.getProperty(any())).thenAnswer(call -> ((Property<?>) call.getArgument(0)).getDefaultValue());
+        when(common.getProperty(RegistrationSettings.CINEMATIC_HOST_PORT)).thenReturn(0);
+        when(common.getProperty(RegistrationSettings.CINEMATIC_HOST_BIND)).thenReturn("127.0.0.1");
         var host = new CinematicPackHost();
         for (var field : CinematicPackHost.class.getDeclaredFields()) {
             if (field.getType() == AuthMe.class || field.getType() == CommonService.class) {
@@ -47,10 +49,16 @@ class CinematicPackHostTest {
         Path zip = directory.resolve("cinematic/authme-login.zip");
         assertArrayEquals(images()[0], Files.readAllBytes(image));
         assertTrue(Files.exists(zip));
-        assertNull(host.getPack(), "Without publicUrl no download URL may be advertised");
+        var player = mock(org.bukkit.entity.Player.class);
+        when(player.getVirtualHost()).thenReturn(java.net.InetSocketAddress.createUnresolved("play.example.com", 25565));
+        assertEquals("play.example.com", URI.create(host.getPack(player).url()).getHost());
+        assertEquals(host.getPort(), URI.create(host.getPack(player).url()).getPort());
+        assertNull(host.getPack(mock(org.bukkit.entity.Player.class)), "No URL without a hostname");
+        host.close();
         Files.write(image, images()[1]);
         host.initialize();
         assertArrayEquals(images()[1], Files.readAllBytes(image), "Administrator image must not be replaced");
+        host.close();
         Files.delete(zip);
         when(common.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL)).thenReturn("https://example.com/custom.zip");
         host.initialize();
@@ -84,7 +92,26 @@ class CinematicPackHostTest {
         String font = new String(entries.get("assets/authme/font/cinematic.json"), StandardCharsets.UTF_8);
         assertTrue(font.contains("\uE100"));
         assertTrue(font.contains("\uE101"));
+        assertTrue(font.contains("\"ascent\":-16"), "Position image below the dialog header");
+        assertTrue(font.contains("\\uE102"), "Rewind image advance so controls keep their layout");
         assertArrayEquals(zip, CinematicPackHost.buildPack(images, 75), "Stable content must retain its cache hash");
+    }
+
+    @Test
+    void defaultPackRangeIncludesMinecraft263ResourceFormat() throws Exception {
+        byte[] zip = CinematicPackHost.buildPack(images(), RegistrationSettings.CINEMATIC_HOST_MAX_FORMAT.getDefaultValue());
+        try (var input = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            for (var entry = input.getNextEntry(); entry != null; entry = input.getNextEntry()) {
+                if (entry.getName().equals("pack.mcmeta")) {
+                    String metadata = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+                    // The client TOP_CODEC treats an integer major as including all its minor versions.
+                    assertTrue(metadata.contains("\"max_format\":97"));
+                    assertTrue(metadata.contains("\"min_format\":64"));
+                    return;
+                }
+            }
+        }
+        fail("Missing pack metadata");
     }
 
     @Test

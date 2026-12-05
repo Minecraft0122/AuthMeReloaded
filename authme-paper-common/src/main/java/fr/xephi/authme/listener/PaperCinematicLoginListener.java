@@ -4,6 +4,7 @@ import fr.xephi.authme.AuthMe;
 import fr.xephi.authme.events.LoginEvent;
 import fr.xephi.authme.events.LogoutEvent;
 import fr.xephi.authme.events.RegisterEvent;
+import fr.xephi.authme.platform.PaperDialogHelper;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CancellableTask;
 import fr.xephi.authme.service.CommonService;
@@ -112,8 +113,12 @@ public final class PaperCinematicLoginListener implements Listener {
             case SUCCESSFULLY_LOADED -> {
                 session.status = ACTION;
                 if (session.background != null) {
-                    event.getPlayer().showTitle(Title.title(session.background, SUBTITLE,
-                        Title.Times.times(Duration.ofMillis(450), Duration.ofDays(1), Duration.ZERO)));
+                    bukkitService.scheduleSyncTaskFromOptionallyAsyncTask(event.getPlayer(), () -> {
+                        if (sessions.get(event.getPlayer().getUniqueId()) == session
+                            && listenerService.shouldCancelEvent(event.getPlayer())) {
+                            PaperDialogHelper.setBackground(event.getPlayer(), session.background);
+                        }
+                    });
                 }
             }
             case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD, DISCARDED -> {
@@ -156,7 +161,7 @@ public final class PaperCinematicLoginListener implements Listener {
         String url = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL).trim();
         String hash;
         if (url.isEmpty()) {
-            CinematicPackHost.Pack hosted = packHost.getPack();
+            CinematicPackHost.Pack hosted = packHost.getPack(session.player);
             if (hosted == null) {
                 return;
             }
@@ -190,6 +195,7 @@ public final class PaperCinematicLoginListener implements Listener {
     }
 
     private void clear(Player player, boolean showSuccess) {
+        PaperDialogHelper.clearPresentation(player);
         Session session = sessions.remove(player.getUniqueId());
         if (session == null) {
             return;

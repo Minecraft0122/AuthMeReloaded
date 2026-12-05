@@ -9,6 +9,11 @@ import fr.xephi.authme.command.help.HelpProvider;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
 import fr.xephi.authme.permission.PermissionsManager;
+import fr.xephi.authme.platform.DialogAdapter;
+import fr.xephi.authme.command.executable.email.EmailBaseCommand;
+import org.bukkit.entity.Player;
+import java.util.List;
+import java.util.function.Consumer;
 import org.bukkit.command.CommandSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +37,7 @@ import static java.util.Arrays.asList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -50,6 +56,68 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class CommandHandlerTest {
 
+    @Test
+    void shouldOpenEmailMenuForBareEmailCommand() {
+        Player player = mock(Player.class);
+        CommandDescription description = mock(CommandDescription.class);
+        doReturn(EmailBaseCommand.class).when(description).getExecutableCommand();
+        given(commandMapper.mapPartsToCommand(player, List.of("email")))
+            .willReturn(new FoundCommandResult(description, List.of("email"), List.of(), 0, SUCCESS));
+        given(dialogAdapter.isDialogSupported(player)).willReturn(true);
+        given(dialogAdapter.showEmailDialog(eq(player), eq(""), any())).willReturn(true);
+
+        handler.processCommand(player, List.of("email"));
+
+        verify(dialogAdapter).showEmailDialog(eq(player), eq(""), any());
+        verifyNoHelp();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldSubmitEmailFormWithoutReparsingAtSignOrOtherCharacters() {
+        Player player = mock(Player.class);
+        CommandDescription description = mock(CommandDescription.class);
+        given(description.getLabels()).willReturn(List.of("add", "addemail"));
+        given(permissionsManager.hasPermission(player, null)).willReturn(true);
+        given(dialogAdapter.isDialogSupported(player)).willReturn(true);
+        given(dialogAdapter.showEmailDialog(eq(player), eq("add"), any())).willReturn(true);
+        given(commandMapper.mapPartsToCommand(player, List.of("email", "addemail")))
+            .willReturn(new FoundCommandResult(description, List.of("email", "addemail"), List.of(),
+                0, INCORRECT_ARGUMENTS));
+        handler.processCommand(player, List.of("email", "addemail"));
+        ArgumentCaptor<Consumer<List<String>>> callback = ArgumentCaptor.forClass(Consumer.class);
+        verify(dialogAdapter).showEmailDialog(eq(player), eq("add"), callback.capture());
+        String email = "a+b@example.com";
+        List<String> submitted = List.of("email", "add", email, email);
+        doReturn(TestLoginCommand.class).when(description).getExecutableCommand();
+        given(commandMapper.mapPartsToCommand(player, submitted))
+            .willReturn(new FoundCommandResult(description, List.of("email", "add"), List.of(email, email),
+                0, SUCCESS));
+
+        callback.getValue().accept(submitted);
+
+        verify(commandMapper).mapPartsToCommand(player, submitted);
+        verify(mockedCommands.get(TestLoginCommand.class)).executeCommand(player, List.of(email, email));
+    }
+
+    @Test
+    void shouldNotOpenEmailFormWithoutPermission() {
+        Player player = mock(Player.class);
+        CommandDescription description = mock(CommandDescription.class);
+        given(commandMapper.mapPartsToCommand(player, List.of("email", "change")))
+            .willReturn(new FoundCommandResult(description, List.of("email", "change"), List.of(),
+                0, INCORRECT_ARGUMENTS));
+
+        handler.processCommand(player, List.of("email", "change"));
+
+        verify(messages).send(player, MessageKey.NO_PERMISSION);
+        verify(dialogAdapter, never()).showEmailDialog(any(), anyString(), any());
+    }
+
+    private void verifyNoHelp() {
+        verify(helpProvider, never()).outputHelp(any(), any(), anyInt());
+    }
+
     private CommandHandler handler;
 
     @Mock
@@ -62,6 +130,8 @@ class CommandHandlerTest {
     private Messages messages;
     @Mock
     private HelpProvider helpProvider;
+    @Mock
+    private DialogAdapter dialogAdapter;
 
     private Map<Class<? extends ExecutableCommand>, ExecutableCommand> mockedCommands = new HashMap<>();
 
@@ -72,7 +142,8 @@ class CommandHandlerTest {
             ExecutableCommand.class, TestLoginCommand.class, TestRegisterCommand.class, TestUnregisterCommand.class));
         setInjectorToMockExecutableCommandClasses();
 
-        handler = new CommandHandler(commandFactory, commandMapper, permissionsManager, messages, helpProvider);
+        handler = new CommandHandler(commandFactory, commandMapper, permissionsManager, messages, helpProvider,
+            dialogAdapter);
     }
 
     /**

@@ -5,6 +5,9 @@ import fr.xephi.authme.command.help.HelpProvider;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
 import fr.xephi.authme.permission.PermissionsManager;
+import fr.xephi.authme.platform.DialogAdapter;
+import fr.xephi.authme.command.executable.email.EmailBaseCommand;
+import org.bukkit.entity.Player;
 import fr.xephi.authme.util.StringUtils;
 import org.bukkit.command.CommandSender;
 
@@ -31,6 +34,7 @@ public class CommandHandler {
     private final PermissionsManager permissionsManager;
     private final Messages messages;
     private final HelpProvider helpProvider;
+    private final DialogAdapter dialogAdapter;
 
     /**
      * Map with ExecutableCommand children. The key is the type of the value.
@@ -39,11 +43,13 @@ public class CommandHandler {
 
     @Inject
     CommandHandler(Factory<ExecutableCommand> commandFactory, CommandMapper commandMapper,
-                   PermissionsManager permissionsManager, Messages messages, HelpProvider helpProvider) {
+                   PermissionsManager permissionsManager, Messages messages, HelpProvider helpProvider,
+                   DialogAdapter dialogAdapter) {
         this.commandMapper = commandMapper;
         this.permissionsManager = permissionsManager;
         this.messages = messages;
         this.helpProvider = helpProvider;
+        this.dialogAdapter = dialogAdapter;
         initializeCommands(commandFactory, commandMapper.getCommandClasses());
     }
 
@@ -126,6 +132,10 @@ public class CommandHandler {
      * @param result The mapped result
      */
     private void executeCommand(CommandSender sender, FoundCommandResult result) {
+        if (result.getCommandDescription().getExecutableCommand() == EmailBaseCommand.class
+            && openEmailDialog(sender, result)) {
+            return;
+        }
         ExecutableCommand executableCommand = commands.get(result.getCommandDescription().getExecutableCommand());
         List<String> arguments = result.getArguments();
         executableCommand.executeCommand(sender, arguments);
@@ -173,6 +183,10 @@ public class CommandHandler {
             return;
         }
 
+        if (result.getArguments().isEmpty() && openEmailDialog(sender, result)) {
+            return;
+        }
+
         ExecutableCommand executableCommand = commands.get(command.getExecutableCommand());
         MessageKey usageMessage = executableCommand.getArgumentsMismatchMessage();
         if (usageMessage == null) {
@@ -190,5 +204,18 @@ public class CommandHandler {
         String childLabel = labels.size() >= 2 ? labels.get(1) : "";
         String cmdPath = childLabel.isEmpty() ? labels.get(0) + " help" : labels.get(0) + " help " + childLabel;
         messages.send(sender, MessageKey.COMMAND_DETAILED_HELP, cmdPath);
+    }
+
+    private boolean openEmailDialog(CommandSender sender, FoundCommandResult result) {
+        List<String> labels = result.getLabels();
+        if (!(sender instanceof Player player) || labels.isEmpty()
+            || !("email".equalsIgnoreCase(labels.get(0)) || "authme:email".equalsIgnoreCase(labels.get(0)))
+            || !dialogAdapter.isDialogSupported(player)) {
+            return false;
+        }
+        // Use the canonical label so aliases open the same form. Re-run the mapper on submit:
+        // permission and authentication checks must still apply after the form was opened.
+        String operation = labels.size() == 1 ? "" : result.getCommandDescription().getLabels().get(0);
+        return dialogAdapter.showEmailDialog(player, operation, parts -> processCommand(player, parts));
     }
 }

@@ -165,8 +165,9 @@ public final class RegistrationSettings implements SettingsHolder {
     public static final Property<Boolean> USE_DIALOG_UI =
         newProperty("settings.registration.dialog.postJoin.enable", true);
 
-    @Comment({"Enable the post-join cinematic presentation on Paper/Folia.",
-        "Does not disable pre-join dialogs."})
+    @Comment({"Enable the cinematic presentation on Paper/Folia.",
+        "With a configured resource pack URL and postJoin enabled, use protected post-join login",
+        "so the resource pack and dialog background can load before authentication."})
     public static final Property<Boolean> CINEMATIC_ENABLED =
         newProperty("settings.registration.cinematicUi.enabled", true);
 
@@ -206,7 +207,8 @@ public final class RegistrationSettings implements SettingsHolder {
         newProperty("settings.registration.cinematicUi.resourcePack.host.enabled", true);
 
     @Comment({"Public HTTP(S) base URL including port, e.g. http://play.example.com:8088.",
-        "Must be reachable by players. HTTPS requires a reverse proxy with TLS."})
+        "Empty uses the hostname each player entered to connect, with the listen port.",
+        "Set this explicitly for proxy/NAT setups. HTTPS requires a reverse proxy with TLS."})
     public static final Property<String> CINEMATIC_HOST_PUBLIC_URL =
         newProperty("settings.registration.cinematicUi.resourcePack.host.publicUrl", "");
 
@@ -219,9 +221,9 @@ public final class RegistrationSettings implements SettingsHolder {
         newProperty("settings.registration.cinematicUi.resourcePack.host.port", 8088);
 
     @Comment({"Highest resource pack major format accepted by the generated pack.",
-        "75 covers through Java 1.21.11; 1.21.8 uses 64."})
+        "97 covers Java 26.3 (97.1); 1.21.8 uses 64 and 1.21.11 uses 75."})
     public static final Property<Integer> CINEMATIC_HOST_MAX_FORMAT =
-        newProperty("settings.registration.cinematicUi.resourcePack.host.maxPackFormat", 75);
+        newProperty("settings.registration.cinematicUi.resourcePack.host.maxPackFormat", 97);
 
 
     private RegistrationSettings() {
