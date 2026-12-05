@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import fr.xephi.authme.AuthMe;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.settings.properties.RegistrationSettings;
+import org.bukkit.entity.Player;
 
 import javax.annotation.PostConstruct;
 import javax.inject.Inject;
@@ -34,11 +35,35 @@ public final class CinematicPackHost implements AutoCloseable {
     private HttpServer server;
     private ThreadPoolExecutor executor;
     private volatile Pack pack;
+    private volatile boolean automaticAddress;
 
     public record Pack(String url, String sha1) { }
 
     public Pack getPack() {
         return pack;
+    }
+
+    /** The handshake host is used only in the URL returned to that same player's client. */
+    public Pack getPack(Player player) {
+        Pack current = pack;
+        if (current == null || !automaticAddress) {
+            return current;
+        }
+        InetSocketAddress virtualHost = player.getVirtualHost();
+        if (virtualHost == null) {
+            return null;
+        }
+        String host = virtualHost.getHostString();
+        if (host.isBlank() || "0.0.0.0".equals(host) || "::".equals(host)) {
+            return null;
+        }
+        try {
+            URI local = URI.create(current.url());
+            String url = new URI("http", null, host, getPort(), local.getPath(), null, null).toASCIIString();
+            return new Pack(url, current.sha1());
+        } catch (java.net.URISyntaxException exception) {
+            return null;
+        }
     }
 
     @PostConstruct
@@ -80,13 +105,16 @@ public final class CinematicPackHost implements AutoCloseable {
             Files.writeString(directory.resolve("authme-login.zip.sha1"), digest + "\n", StandardCharsets.US_ASCII);
             String publicUrl = commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_PUBLIC_URL).trim();
             if (publicUrl.isEmpty()) {
-                plugin.getLogger().warning("Cinematic pack generated. Set cinematicUi.resourcePack.host.publicUrl "
-                    + "to a player-accessible HTTP(S) base URL and restart to enable downloads.");
-                return;
+                publicUrl = "http://localhost:" + commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_PORT);
+                automaticAddress = true;
             }
             start(zip, publicUrl, commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_BIND),
                 commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_PORT));
-            plugin.getLogger().info("Cinematic resource pack ready: " + pack.url() + " (SHA-1 " + digest + ")");
+            plugin.getLogger().info(automaticAddress
+                ? "Cinematic resource pack host ready on port " + getPort()
+                    + "; download URLs use each player's server hostname. Open TCP " + getPort()
+                    + ", or set publicUrl for proxy/NAT setups."
+                : "Cinematic resource pack ready: " + pack.url() + " (SHA-1 " + digest + ")");
         } catch (IOException | IllegalArgumentException exception) {
             close();
             plugin.getLogger().warning("Cinematic resource pack host unavailable; login remains available: "
@@ -151,6 +179,7 @@ public final class CinematicPackHost implements AutoCloseable {
                 + ",\"description\":\"AuthMe cinematic login\"}}";
             put(zip, "pack.mcmeta", metadata.getBytes(StandardCharsets.UTF_8));
             StringBuilder font = new StringBuilder("{\"providers\":[");
+            float rewind = 0;
             for (int i = 0; i < images.length; i++) {
                 byte[] png = images[i];
                 if (png.length < 24 || ByteBuffer.wrap(png).getLong() != 0x89504e470d0a1a0aL
@@ -162,15 +191,17 @@ public final class CinematicPackHost implements AutoCloseable {
                 if (width < 1 || height < 1 || width > 4096 || height > 4096) {
                     throw new IllegalArgumentException("PNG dimensions must be in 1..4096");
                 }
+                rewind = Math.max(rewind, ((int) (width * 256.0f / height + 0.5f) + 1) / 2.0f);
                 String name = "background-%02d.png".formatted(i + 1);
                 put(zip, "assets/authme/textures/ui/" + name, png);
                 if (i > 0) {
                     font.append(',');
                 }
                 font.append("{\"type\":\"bitmap\",\"file\":\"authme:ui/").append(name)
-                    .append("\",\"height\":256,\"ascent\":128,\"chars\":[\"").append((char) (0xe100 + i)).append("\"]}");
+                    .append("\",\"height\":256,\"ascent\":-16,\"chars\":[\"").append((char) (0xe100 + i)).append("\"]}");
             }
-            put(zip, "assets/authme/font/cinematic.json", font.append("]}").toString().getBytes(StandardCharsets.UTF_8));
+            font.append(",{\"type\":\"space\",\"advances\":{\"\\uE102\":-").append(rewind).append("}}]}");
+            put(zip, "assets/authme/font/cinematic.json", font.toString().getBytes(StandardCharsets.UTF_8));
         }
         return bytes.toByteArray();
     }
@@ -194,6 +225,7 @@ public final class CinematicPackHost implements AutoCloseable {
     @Override
     public void close() {
         pack = null;
+        automaticAddress = false;
         if (server != null) {
             server.stop(0);
             server = null;

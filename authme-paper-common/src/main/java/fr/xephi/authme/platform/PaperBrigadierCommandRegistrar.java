@@ -78,7 +78,7 @@ final class PaperBrigadierCommandRegistrar {
             return builder;
         }
 
-        if (isEmailAddCommand(command)) {
+        if (hasEmailArgument(command)) {
             builder.then(createFallbackArgument(FALLBACK_ARGUMENT_NAME));
         } else {
             addArgumentChain(builder, command.getArguments());
@@ -89,12 +89,9 @@ final class PaperBrigadierCommandRegistrar {
         return builder;
     }
 
-    private static boolean isEmailAddCommand(CommandDescription command) {
-        List<String> labels = command.getLabels();
-        List<CommandArgumentDescription> arguments = command.getArguments();
-        return labels.contains("add") && arguments.size() == 2
-            && "email".equals(arguments.get(0).getName())
-            && "verifyEmail".equals(arguments.get(1).getName());
+    private static boolean hasEmailArgument(CommandDescription command) {
+        return command.getArguments().stream().anyMatch(argument ->
+            argument.getName().toLowerCase(java.util.Locale.ROOT).contains("email"));
     }
 
     private void addArgumentChain(ArgumentBuilder<CommandSourceStack, ?> parent,

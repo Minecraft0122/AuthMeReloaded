@@ -3,6 +3,7 @@ package fr.xephi.authme.listener;
 import fr.xephi.authme.AuthMe;
 import fr.xephi.authme.events.LoginEvent;
 import fr.xephi.authme.events.RegisterEvent;
+import fr.xephi.authme.platform.PaperDialogHelper;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CancellableTask;
 import fr.xephi.authme.service.CommonService;
@@ -55,6 +56,8 @@ class PaperCinematicLoginListenerTest {
         when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_REQUIRED)).thenReturn(false);
         doAnswer(invocation -> { invocation.<Runnable>getArgument(1).run(); return null; })
             .when(bukkitService).scheduleSyncDelayedTask(eq(player), any(Runnable.class), anyLong());
+        doAnswer(invocation -> { invocation.<Runnable>getArgument(1).run(); return null; })
+            .when(bukkitService).scheduleSyncTaskFromOptionallyAsyncTask(eq(player), any(Runnable.class));
         when(bukkitService.runTaskTimer(eq(player), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
     }
 
@@ -75,7 +78,7 @@ class PaperCinematicLoginListenerTest {
     @Test
     void generatedPackUsesItsActualUrlAndHash() {
         String hash = "1234567890123456789012345678901234567890";
-        when(packHost.getPack()).thenReturn(new CinematicPackHost.Pack("http://example.com:8088/pack.zip", hash));
+        when(packHost.getPack(player)).thenReturn(new CinematicPackHost.Pack("http://example.com:8088/pack.zip", hash));
         when(commonService.getProperty(RegistrationSettings.CINEMATIC_BACKGROUND_GLYPH)).thenReturn("");
         join();
         verify(player).addResourcePack(any(UUID.class), eq("http://example.com:8088/pack.zip"),
@@ -117,15 +120,18 @@ class PaperCinematicLoginListenerTest {
         listener.onResourcePackStatus(new PlayerResourcePackStatusEvent(player, UUID.randomUUID(),
             PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED));
         verify(player, times(1)).showTitle(any(Title.class));
-        listener.onResourcePackStatus(new PlayerResourcePackStatusEvent(player, id.getValue(),
-            PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED));
-        verify(player, times(2)).showTitle(any(Title.class));
+        try (var dialogs = mockStatic(PaperDialogHelper.class)) {
+            listener.onResourcePackStatus(new PlayerResourcePackStatusEvent(player, id.getValue(),
+                PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED));
+            dialogs.verify(() -> PaperDialogHelper.setBackground(eq(player), any(Component.class)));
+        }
+        verify(player, times(1)).showTitle(any(Title.class));
         listener.onQuit(new PlayerQuitEvent(player, (String) null));
         verify(player).removeResourcePack(id.getValue());
         verify(task).cancel();
         listener.onResourcePackStatus(new PlayerResourcePackStatusEvent(player, id.getValue(),
             PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED));
-        verify(player, times(2)).showTitle(any(Title.class));
+        verify(player, times(1)).showTitle(any(Title.class));
     }
 
     @Test

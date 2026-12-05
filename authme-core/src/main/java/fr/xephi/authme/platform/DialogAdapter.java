@@ -3,12 +3,19 @@ package fr.xephi.authme.platform;
 import fr.xephi.authme.process.register.RegisterSecondaryArgument;
 import fr.xephi.authme.process.register.RegistrationType;
 import org.bukkit.entity.Player;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Platform adapter for showing graphical dialog UIs to players on supported platforms (1.21.6+).
  * The default implementation is a no-op (dialog not supported).
  */
 public interface DialogAdapter {
+
+    /** Opens the email menu or a form. Submissions return pre-split command arguments. */
+    default boolean showEmailDialog(Player player, String operation, Consumer<List<String>> submit) {
+        return false;
+    }
 
     /**
      * Returns whether this platform supports showing dialog UIs.

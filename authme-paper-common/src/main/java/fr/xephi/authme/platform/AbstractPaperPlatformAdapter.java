@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Shared platform adapter behavior for Paper-derived servers.
@@ -82,6 +83,11 @@ public abstract class AbstractPaperPlatformAdapter extends AbstractSpigotPlatfor
     }
 
     @Override
+    public boolean showEmailDialog(Player player, String operation, Consumer<List<String>> submit) {
+        return isDialogSupported(player) && PaperDialogHelper.showEmailDialog(player, operation, submit);
+    }
+
+    @Override
     public void showLoginDialog(Player player, DialogWindowSpec dialog) {
         PaperDialogHelper.showLoginDialog(player, dialog);
     }
@@ -106,6 +112,7 @@ public abstract class AbstractPaperPlatformAdapter extends AbstractSpigotPlatfor
 
     @Override
     public void registerCommands(AuthMe plugin, CommandHandler commandHandler, Collection<CommandDescription> commands) {
+        PaperDialogHelper.setCommandExecutor(commandHandler::processCommand);
         new PaperBrigadierCommandRegistrar(commandHandler::processCommand).registerCommands(plugin, commands);
     }
 
