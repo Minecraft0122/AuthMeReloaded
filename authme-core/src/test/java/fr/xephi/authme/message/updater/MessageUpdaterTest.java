@@ -2,6 +2,7 @@ package fr.xephi.authme.message.updater;
 
 import ch.jalu.configme.properties.Property;
 import ch.jalu.configme.resource.PropertyReader;
+import ch.jalu.configme.resource.PropertyResource;
 import ch.jalu.configme.resource.YamlFileReader;
 import com.google.common.io.Files;
 import fr.xephi.authme.TestHelper;
@@ -72,6 +73,46 @@ class MessageUpdaterTest {
         // Check that new keys were added
         assertThat(reader.getString(MessageKey.SECOND.getKey()), equalTo("second"));
         assertThat(reader.getString(MessageKey.ERROR.getKey()), equalTo("&4An unexpected error occurred, please contact an administrator!"));
+    }
+
+    @Test
+    void shouldReplaceOldEmailDialogEnglishPlaceholderWithLocalizedJarText() throws IOException {
+        // given
+        String localPath = "messages/messages_de.yml";
+        String defaultPath = "messages/messages_en.yml";
+        PropertyReader localReader = new YamlFileReader(TestHelper.getJarFile("/" + localPath));
+        String localizedTitle = localReader.getString(MessageKey.DIALOG_EMAIL_TITLE.getKey());
+        File messagesFile = createFile(temporaryFolder, "old-email-placeholder.yml");
+        Files.copy(TestHelper.getJarFile("/" + defaultPath), messagesFile);
+
+        // when
+        boolean wasChanged = messageUpdater.migrateAndSave(messagesFile, localPath, defaultPath);
+
+        // then
+        assertThat(wasChanged, equalTo(true));
+        assertThat(new YamlFileReader(messagesFile).getString(MessageKey.DIALOG_EMAIL_TITLE.getKey()),
+            equalTo(localizedTitle));
+    }
+
+    @Test
+    void shouldNotReplaceCustomizedEmailDialogTextDuringLocaleMigration() throws IOException {
+        // given
+        String localPath = "messages/messages_de.yml";
+        String defaultPath = "messages/messages_en.yml";
+        File messagesFile = createFile(temporaryFolder, "custom-email-text.yml");
+        Files.copy(TestHelper.getJarFile("/" + defaultPath), messagesFile);
+        PropertyResource customResource = new MigraterYamlFileResource(messagesFile);
+        MessageKeyConfigurationData customData = MessageUpdater.createConfigurationData();
+        customData.initializeValues(customResource.createReader());
+        customData.setMessage(MessageKey.DIALOG_EMAIL_TITLE, "My server email title");
+        customResource.exportProperties(customData);
+
+        // when
+        messageUpdater.migrateAndSave(messagesFile, localPath, defaultPath);
+
+        // then: customized text is kept, while untouched placeholders may still be migrated
+        assertThat(new YamlFileReader(messagesFile).getString(MessageKey.DIALOG_EMAIL_TITLE.getKey()),
+            equalTo("My server email title"));
     }
 
     @Test

@@ -17,6 +17,7 @@ import fr.xephi.authme.platform.DialogAdapter;
 import fr.xephi.authme.platform.DialogInputSpec;
 import fr.xephi.authme.platform.DialogWindowSpec;
 import fr.xephi.authme.security.PasswordSecurity;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CancellableTask;
 import fr.xephi.authme.service.CommonService;
@@ -74,6 +75,8 @@ class AsynchronousLoginTest {
     private DataSource dataSource;
     @Mock
     private PlayerCache playerCache;
+    @Mock
+    private AuditService auditService;
     @Mock
     private CommonService commonService;
     @Mock

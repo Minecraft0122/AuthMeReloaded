@@ -175,6 +175,23 @@ dialog:
     email: '&fE-mailová adresa'
     button: '&aOdoslať e-mail na obnovenie'
 
+  email:
+    title: '&6E-mail'
+    show: '&aZobraziť e-mailovú adresu'
+    add: '&aPridať e-mailovú adresu'
+    change: '&aZmeniť e-mailovú adresu'
+    recover: '&eObnoviť heslo'
+    code: '&eKód na obnovenie hesla'
+    setpassword: '&eNastaviť nové heslo'
+    confirm: '&aPotvrdiť e-mailovú adresu'
+    email_field: '&fE-mailová adresa'
+    confirm_field: '&fZopakuj e-mailovú adresu'
+    current_field: '&fAktuálna e-mailová adresa'
+    new_field: '&fNová e-mailová adresa'
+    code_field: '&fKód'
+    new_password_field: '&fNové heslo'
+    submit: '&aOdoslať'
+
   button:
     cancel: '&cZrušiť'
 
@@ -260,3 +277,13 @@ premium:
     pending: '&eOverenie premium čaká pre %name. Musia sa znova pripojiť, aby potvrdili vlastníctvo účtu Mojang.'
   pending_kick: '&eBolo požiadané overenie premium. Prosím, znova sa pripojte, aby ste potvrdili vlastníctvo svojho účtu Mojang.'
   pending_fail: '&cOverenie premium zlyhalo. Prosím, prihláste sa pomocou hesla.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

@@ -142,7 +142,15 @@ public abstract class AbstractMessageFileHandler implements Reloadable {
         if (!file.exists() && FileUtils.getResourceFromJar(filePath) != null) {
             FileUtils.copyFileFromResource(file, filePath);
         }
+        if (file.exists()) {
+            prepareLanguageFile(file, language);
+        }
         return file.exists() ? YamlConfiguration.loadConfiguration(file) : UNAVAILABLE;
+    }
+
+    /** Hook for language-specific migration before a per-player locale file is loaded. */
+    protected void prepareLanguageFile(File file, String language) {
+        // Default handlers have no message migration service.
     }
 
     /**

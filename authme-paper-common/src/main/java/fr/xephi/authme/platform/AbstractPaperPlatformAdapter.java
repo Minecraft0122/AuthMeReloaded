@@ -83,8 +83,15 @@ public abstract class AbstractPaperPlatformAdapter extends AbstractSpigotPlatfor
     }
 
     @Override
-    public boolean showEmailDialog(Player player, String operation, Consumer<List<String>> submit) {
-        return isDialogSupported(player) && PaperDialogHelper.showEmailDialog(player, operation, submit);
+    public boolean showEmailMenu(Player player, DialogMenuSpec menu, Consumer<List<String>> submit) {
+        return isDialogSupported(player) && PaperDialogHelper.showEmailMenu(player, menu, submit);
+    }
+
+    @Override
+    public boolean showEmailDialog(Player player, DialogWindowSpec dialog, List<String> commandPrefix,
+                                   Consumer<List<String>> submit) {
+        return isDialogSupported(player)
+            && PaperDialogHelper.showEmailDialog(player, dialog, commandPrefix, submit);
     }
 
     @Override

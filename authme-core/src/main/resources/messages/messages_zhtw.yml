@@ -171,6 +171,23 @@ dialog:
     email: '&f電子郵件地址'
     button: '&a傳送找回郵件'
 
+  email:
+    title: '&6電子郵件'
+    show: '&a查看電子郵件'
+    add: '&a綁定電子郵件'
+    change: '&a更換電子郵件'
+    recover: '&e找回密碼'
+    code: '&e找回驗證碼'
+    setpassword: '&e設定新密碼'
+    confirm: '&a驗證電子郵件'
+    email_field: '&f電子郵件地址'
+    confirm_field: '&f再次輸入電子郵件'
+    current_field: '&f原有電子郵件'
+    new_field: '&f新電子郵件'
+    code_field: '&f驗證碼'
+    new_password_field: '&f新密碼'
+    submit: '&a提交'
+
   button:
     cancel: '&c取消'
 
@@ -256,3 +273,29 @@ premium:
     pending: '&e正在等待 %name 的正版驗證。他們必須重新連線以確認 Mojang 帳號的所有權。'
   pending_kick: '&e已請求正版驗證。請重新連線以確認您的 Mojang 帳號所有權。'
   pending_fail: '&c正版驗證失敗。請使用密碼登入。'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7請完成登入或註冊'
+  action: '&7請使用登入表單，或輸入 /login、/register'
+  loading: '&7正在載入登入畫面資源...'
+  pack_unavailable: '&e資源包無法使用，請使用原版登入表單或指令'
+  pack_prompt: '正在載入登入畫面資源'
+  access_granted: '&f&l已授予存取權'
+  welcome_back: '&7歡迎回來'
+
+# Audit log
+audit:
+  disabled: '&c本伺服器未啟用審計日誌。'
+  query_failed: '&c讀取審計日誌失敗，請查看主控台。'
+  usage: '&c用法：/%cmd audit player|recent|ip|stats <值> [頁碼]'
+  no_records: '&e沒有 &f%query&e 的審計記錄。'
+  header: '&6[審計] &f%query &7- 共 %total 筆，第 %page/%pages 頁'
+  entry: '&7%time &f%server &e%event &f%result &7%ip'
+  stats: '&6[審計] &f%player &7- 共 %total 筆，登入成功 %logins 次，失敗 %failures 次；最早 %first，最近 %last'
+  result:
+    success: '&a成功'
+    wrong_password: '&c密碼錯誤'
+    failure: '&c失敗'
+    denied: '&e被攔截'
+    timeout: '&7逾時'

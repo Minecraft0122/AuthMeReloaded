@@ -169,6 +169,23 @@ dialog:
     email: '&fAlamat Email'
     button: '&aKirim Email Pemulihan'
 
+  email:
+    title: '&6Alamat Email'
+    show: '&aTampilkan Email'
+    add: '&aTambahkan Email'
+    change: '&aUbah Email'
+    recover: '&ePulihkan Kata Sandi'
+    code: '&eKode Pemulihan Kata Sandi'
+    setpassword: '&eAtur Kata Sandi Baru'
+    confirm: '&aKonfirmasi Email dengan Kode'
+    email_field: '&fAlamat Email'
+    confirm_field: '&fUlangi Alamat Email'
+    current_field: '&fAlamat Email Saat Ini'
+    new_field: '&fAlamat Email Baru'
+    code_field: '&fKode'
+    new_password_field: '&fKata Sandi Baru'
+    submit: '&aKirim'
+
   button:
     cancel: '&cBatal'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&eVerifikasi premium sedang menunggu untuk %name. Mereka harus terhubung kembali untuk mengonfirmasi kepemilikan akun Mojang.'
   pending_kick: '&eVerifikasi premium diminta. Silakan terhubung kembali untuk mengonfirmasi kepemilikan akun Mojang Anda.'
   pending_fail: '&cVerifikasi premium gagal. Silakan login dengan kata sandi Anda.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

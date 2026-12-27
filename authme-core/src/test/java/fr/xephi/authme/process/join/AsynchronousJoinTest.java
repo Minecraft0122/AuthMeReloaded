@@ -10,6 +10,7 @@ import fr.xephi.authme.platform.DialogInputSpec;
 import fr.xephi.authme.platform.DialogWindowSpec;
 import fr.xephi.authme.process.login.AsynchronousLogin;
 import fr.xephi.authme.process.register.AsyncRegister;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.service.DialogStateService;
@@ -66,6 +67,8 @@ public class AsynchronousJoinTest {
 
     @Mock
     private DataSource database;
+    @Mock
+    private AuditService auditService;
     @Mock
     private CommonService service;
     @Mock

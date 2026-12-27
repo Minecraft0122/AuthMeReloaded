@@ -5,6 +5,7 @@ import fr.xephi.authme.data.limbo.LimboPlayer;
 import fr.xephi.authme.data.limbo.LimboService;
 import fr.xephi.authme.permission.PermissionsManager;
 import fr.xephi.authme.platform.DialogAdapter;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.service.DialogStateService;
@@ -46,6 +47,8 @@ class ProcessSyncPlayerLoginTest {
     private BungeeSender bungeeSender;
     @Mock
     private LimboService limboService;
+    @Mock
+    private AuditService auditService;
     @Mock
     private BukkitService bukkitService;
     @Mock

@@ -171,6 +171,23 @@ dialog:
     email: '&f이메일 주소'
     button: '&a복구 이메일 전송'
 
+  email:
+    title: '&6이메일'
+    show: '&a이메일 보기'
+    add: '&a이메일 추가'
+    change: '&a이메일 변경'
+    recover: '&e비밀번호 복구'
+    code: '&e비밀번호 복구 코드'
+    setpassword: '&e새 비밀번호 설정'
+    confirm: '&a이메일 인증'
+    email_field: '&f이메일 주소'
+    confirm_field: '&f이메일 주소 다시 입력'
+    current_field: '&f현재 이메일 주소'
+    new_field: '&f새 이메일 주소'
+    code_field: '&f코드'
+    new_password_field: '&f새 비밀번호'
+    submit: '&a제출'
+
   button:
     cancel: '&c취소'
 
@@ -256,3 +273,13 @@ premium:
     pending: '&e%name 에 대한 프리미엄 인증이 대기 중입니다. Mojang 계정 소유권을 확인하려면 다시 접속해야 합니다.'
   pending_kick: '&e프리미엄 인증이 요청되었습니다. Mojang 계정 소유권을 확인하려면 다시 접속해 주세요.'
   pending_fail: '&c프리미엄 인증에 실패했습니다. 비밀번호로 로그인해 주세요.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

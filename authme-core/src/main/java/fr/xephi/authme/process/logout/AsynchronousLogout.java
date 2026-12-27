@@ -8,6 +8,7 @@ import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.process.AsynchronousProcess;
 import fr.xephi.authme.process.SyncProcessManager;
 import fr.xephi.authme.service.CommonService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.SessionService;
 import fr.xephi.authme.service.bungeecord.BungeeSender;
 import fr.xephi.authme.service.bungeecord.MessageType;
@@ -31,6 +32,9 @@ public class AsynchronousLogout implements AsynchronousProcess {
 
     @Inject
     private PlayerCache playerCache;
+
+    @Inject
+    private AuditService auditService;
 
     @Inject
     private VerificationCodeManager codeManager;
@@ -61,6 +65,7 @@ public class AsynchronousLogout implements AsynchronousProcess {
         }
 
         PlayerAuth auth = playerCache.getAuth(name);
+        auditService.recordLogout(player);
         database.updateSession(auth);
         // TODO: send an update when a messaging service will be implemented (SESSION)
         if (service.getProperty(RestrictionSettings.SAVE_QUIT_LOCATION)) {

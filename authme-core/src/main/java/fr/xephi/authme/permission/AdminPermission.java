@@ -36,6 +36,11 @@ public enum AdminPermission implements PermissionNode {
     ACCOUNTS("authme.admin.accounts"),
 
     /**
+     * Administrator command to read the audit log of join, register and login events.
+     */
+    AUDIT("authme.admin.audit"),
+
+    /**
      * Administrator command to get the email address of a user, if set.
      */
     GET_EMAIL("authme.admin.getemail"),

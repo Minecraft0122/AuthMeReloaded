@@ -169,6 +169,23 @@ dialog:
     email: '&fHelbide elektronikoa'
     button: '&aBerreskuratze mezu elektronikoa bidali'
 
+  email:
+    title: '&6Helbide elektronikoa'
+    show: '&aErakutsi helbide elektronikoa'
+    add: '&aGehitu helbide elektronikoa'
+    change: '&aAldatu helbide elektronikoa'
+    recover: '&eBerreskuratu pasahitza'
+    code: '&ePasahitza berreskuratzeko kodea'
+    setpassword: '&eEzarri pasahitz berria'
+    confirm: '&aBerretsi helbidea kode bidez'
+    email_field: '&fHelbide elektronikoa'
+    confirm_field: '&fErrepikatu helbide elektronikoa'
+    current_field: '&fUneko helbide elektronikoa'
+    new_field: '&fHelbide elektroniko berria'
+    code_field: '&fKodea'
+    new_password_field: '&fPasahitz berria'
+    submit: '&aBidali'
+
   button:
     cancel: '&cUtzi'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&ePremium egiaztapena zain dago %name erabiltzailearentzat. Berr konektatu behar dute Mojang kontuaren jabetza baieztatzeko.'
   pending_kick: '&ePremium egiaztapena eskatuta. Berr konektatu zaitez zure Mojang kontuaren jabetza baieztatzeko.'
   pending_fail: '&cPremium egiaztapenak huts egin du. Mesedez, saioa hasi zure pasahitzarekin.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

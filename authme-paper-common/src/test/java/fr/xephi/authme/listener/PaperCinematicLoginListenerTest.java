@@ -3,6 +3,7 @@ package fr.xephi.authme.listener;
 import fr.xephi.authme.AuthMe;
 import fr.xephi.authme.events.LoginEvent;
 import fr.xephi.authme.events.RegisterEvent;
+import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.platform.PaperDialogHelper;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CancellableTask;
@@ -11,6 +12,7 @@ import fr.xephi.authme.settings.properties.RegistrationSettings;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -47,6 +49,8 @@ class PaperCinematicLoginListenerTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(plugin.getLogger())
+            .thenReturn(java.util.logging.Logger.getAnonymousLogger());
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
         when(clientVersion.supportsCinematic(player)).thenReturn(true);
@@ -54,6 +58,8 @@ class PaperCinematicLoginListenerTest {
         when(commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED)).thenReturn(true);
         when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL)).thenReturn("");
         when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_REQUIRED)).thenReturn(false);
+        when(commonService.retrieveSingleMessage(any(CommandSender.class), any(MessageKey.class)))
+            .thenReturn("cinematic text");
         doAnswer(invocation -> { invocation.<Runnable>getArgument(1).run(); return null; })
             .when(bukkitService).scheduleSyncDelayedTask(eq(player), any(Runnable.class), anyLong());
         doAnswer(invocation -> { invocation.<Runnable>getArgument(1).run(); return null; })
@@ -141,5 +147,51 @@ class PaperCinematicLoginListenerTest {
         listener.onLogin(new LoginEvent(player));
         verify(player, never()).clearTitle();
         verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void warnsOnceWhenTheConfiguredPackUrlIsLoopbackForARemotePlayer() {
+        java.util.logging.Logger logger = mock(java.util.logging.Logger.class);
+        when(plugin.getLogger()).thenReturn(logger);
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL))
+            .thenReturn("http://127.0.0.1:8088/authme-login.zip");
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_HASH)).thenReturn("");
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_BACKGROUND_GLYPH)).thenReturn("");
+        when(player.getAddress()).thenReturn(new java.net.InetSocketAddress("203.0.113.5", 50000));
+
+        join();
+
+        verify(logger).warning(org.mockito.ArgumentMatchers.contains("points at loopback"));
+        verify(player).addResourcePack(any(UUID.class), eq("http://127.0.0.1:8088/authme-login.zip"),
+            isNull(), any(String.class), eq(false));
+    }
+
+    @Test
+    void waitsForTheResourcePackBeforeLettingTheLoginDialogOpen() {
+        try (var dialogs = mockStatic(PaperDialogHelper.class)) {
+            join();
+
+            dialogs.verify(() -> PaperDialogHelper.markPackPending(player));
+            dialogs.verify(() -> PaperDialogHelper.releaseDeferred(player));
+        }
+    }
+
+    @Test
+    void releasesTheWaitingLoginDialogWhenThePackIsDeclined() {
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL))
+            .thenReturn("http://play.example.com:8088/pack.zip");
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_HASH)).thenReturn("");
+        when(commonService.getProperty(RegistrationSettings.CINEMATIC_BACKGROUND_GLYPH)).thenReturn("");
+        try (var dialogs = mockStatic(PaperDialogHelper.class)) {
+            join();
+            var packId = org.mockito.ArgumentCaptor.forClass(UUID.class);
+            verify(player).addResourcePack(packId.capture(), eq("http://play.example.com:8088/pack.zip"),
+                isNull(), any(String.class), eq(false));
+
+            listener.onResourcePackStatus(new PlayerResourcePackStatusEvent(player, packId.getValue(),
+                PlayerResourcePackStatusEvent.Status.DECLINED));
+
+            dialogs.verify(() -> PaperDialogHelper.releaseDeferred(player));
+        }
     }
 }

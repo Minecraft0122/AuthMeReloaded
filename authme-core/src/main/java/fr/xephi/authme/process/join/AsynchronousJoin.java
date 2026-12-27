@@ -20,6 +20,7 @@ import fr.xephi.authme.process.register.executors.EmailRegisterParams;
 import fr.xephi.authme.process.register.executors.PasswordRegisterParams;
 import fr.xephi.authme.process.register.executors.RegistrationMethod;
 import fr.xephi.authme.service.BukkitService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.service.DialogStateService;
 import fr.xephi.authme.service.DialogWindowService;
@@ -65,6 +66,9 @@ public class AsynchronousJoin implements AsynchronousProcess {
 
     @Inject
     private Server server;
+
+    @Inject
+    private AuditService auditService;
 
     @Inject
     private DataSource database;
@@ -152,6 +156,7 @@ public class AsynchronousJoin implements AsynchronousProcess {
     public void processJoin(Player player) {
         String name = player.getName().toLowerCase(Locale.ROOT);
         String ip = PlayerUtils.getPlayerIp(player);
+        auditService.recordJoin(player);
         PreJoinDialogService.PendingDialogState dialogState = preJoinDialogService.consumeSession(name);
         String pendingLoginPassword = dialogState.loginPassword();
         String pendingRecoveryEmail = dialogState.recoveryEmail();

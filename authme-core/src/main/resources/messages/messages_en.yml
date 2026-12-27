@@ -179,6 +179,23 @@ dialog:
     email: '&fEmail Address'
     button: '&aSend Recovery Email'
 
+  email:
+    title: '&6Email'
+    show: '&aShow Email'
+    add: '&aAdd Email'
+    change: '&aChange Email'
+    recover: '&eRecover Password'
+    code: '&eRecovery Code'
+    setpassword: '&eSet New Password'
+    confirm: '&aConfirm Email'
+    email_field: '&fEmail Address'
+    confirm_field: '&fConfirm Email Address'
+    current_field: '&fCurrent Email Address'
+    new_field: '&fNew Email Address'
+    code_field: '&fCode'
+    new_password_field: '&fNew Password'
+    submit: '&aSubmit'
+
   button:
     cancel: '&cCancel'
 
@@ -252,3 +269,29 @@ premium:
     pending: '&ePremium verification pending for %name. They must reconnect to confirm ownership of the Mojang account.'
   pending_kick: '&ePremium verification requested. Please reconnect to confirm ownership of your Mojang account.'
   pending_fail: '&cPremium verification failed. Please log in with your password.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'
+
+# Audit log
+audit:
+  disabled: '&cThe audit log is disabled on this server.'
+  query_failed: '&cCould not read the audit log; check the console for details.'
+  usage: '&cUsage: /%cmd audit player|recent|ip|stats <value> [page]'
+  no_records: '&eNo audit records for &f%query&e.'
+  header: '&6[Audit] &f%query &7- %total record(s), page %page/%pages'
+  entry: '&7%time &f%server &e%event &f%result &7%ip'
+  stats: '&6[Audit] &f%player &7- total %total, %logins successful login(s), %failures failed; first %first, last %last'
+  result:
+    success: '&asuccess'
+    wrong_password: '&cwrong password'
+    failure: '&cfailed'
+    denied: '&eblocked'
+    timeout: '&7timed out'

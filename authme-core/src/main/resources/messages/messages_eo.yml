@@ -169,6 +169,23 @@ dialog:
     email: '&fRetadreso'
     button: '&aSendi Restarigan Retmesaĝon'
 
+  email:
+    title: '&6Retpoŝto'
+    show: '&aMontri retpoŝtadreson'
+    add: '&aAldoni retpoŝtadreson'
+    change: '&aŜanĝi retpoŝtadreson'
+    recover: '&eRestarigi pasvorton'
+    code: '&eKodo por restarigi la pasvorton'
+    setpassword: '&eAgordi novan pasvorton'
+    confirm: '&aKonfirmi retpoŝtadreson per kodo'
+    email_field: '&fRetpoŝtadreso'
+    confirm_field: '&fRipetu la retpoŝtadreson'
+    current_field: '&fNuna retpoŝtadreso'
+    new_field: '&fNova retpoŝtadreso'
+    code_field: '&fKodo'
+    new_password_field: '&fNova pasvorto'
+    submit: '&aSendi'
+
   button:
     cancel: '&cNuligi'
 
@@ -254,3 +271,13 @@ premium:
         pending: '&eSuperpaga konfirmado estas ankoraŭ traktata por %name. Ili devas rekonekti por konfirmi proprieton de la Mojang-konto.'
     pending_kick: '&eSuperpaga konfirmado estis petita. Bonvolu rekonekti por konfirmi proprieton de via Mojang-konto.'
     pending_fail: '&cSuperpaga konfirmado malsukcesis. Bonvolu ensaluti per via pasvorto.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

@@ -3,7 +3,11 @@ package fr.xephi.authme.service;
 import fr.xephi.authme.mail.EmailService;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
+import fr.xephi.authme.permission.PermissionsManager;
+import fr.xephi.authme.permission.PlayerPermission;
+import fr.xephi.authme.platform.DialogButtonSpec;
 import fr.xephi.authme.platform.DialogInputSpec;
+import fr.xephi.authme.platform.DialogMenuSpec;
 import fr.xephi.authme.platform.DialogWindowSpec;
 import fr.xephi.authme.process.register.RegisterSecondaryArgument;
 import fr.xephi.authme.process.register.RegistrationType;
@@ -22,6 +26,11 @@ public class DialogWindowService {
 
     private static final int DEFAULT_MAX_INPUT_LENGTH = 100;
     private static final int TOTP_CODE_MAX_INPUT_LENGTH = 16;
+    private static final int EMAIL_MAX_INPUT_LENGTH = 254;
+
+    /** Email subcommands in the order the menu offers them. */
+    private static final List<String> EMAIL_OPERATIONS =
+        List.of("show", "add", "change", "recover", "code", "setpassword", "confirm");
 
     @Inject
     private CommonService commonService;
@@ -31,6 +40,9 @@ public class DialogWindowService {
 
     @Inject
     private EmailService emailService;
+
+    @Inject
+    private PermissionsManager permissionsManager;
 
     DialogWindowService() {
     }
@@ -103,6 +115,103 @@ public class DialogWindowService {
             null,
             showBody ? text.apply(MessageKey.DIALOG_TWO_FACTOR_BODY) : null,
             commonService.getProperty(RegistrationSettings.DIALOG_STACK_BUTTONS_VERTICALLY));
+    }
+
+    /**
+     * Builds the email command menu listing every subcommand the player may run.
+     *
+     * @param player the player the menu is shown to
+     * @return the menu spec, or null if the player may run none of the subcommands
+     */
+    public DialogMenuSpec createEmailMenuDialog(Player player) {
+        List<DialogButtonSpec> buttons = new ArrayList<>();
+        for (String operation : EMAIL_OPERATIONS) {
+            if (permissionsManager.hasPermission(player, emailPermission(operation))) {
+                buttons.add(new DialogButtonSpec(
+                    getPostJoinMessage(player, emailLabelKey(operation)),
+                    List.of("email", operation)));
+            }
+        }
+        if (buttons.isEmpty()) {
+            return null;
+        }
+        return new DialogMenuSpec(
+            getPostJoinMessage(player, MessageKey.DIALOG_EMAIL_TITLE),
+            buttons,
+            getPostJoinMessage(player, MessageKey.DIALOG_CANCEL_BUTTON),
+            true);
+    }
+
+    /**
+     * Builds the email form for the given subcommand.
+     *
+     * @param player the player the form is shown to
+     * @param operation the canonical email subcommand label (e.g. "add")
+     * @return the form spec, or null if the subcommand has no form and is handled in chat
+     */
+    public DialogWindowSpec createEmailOperationDialog(Player player, String operation) {
+        List<DialogInputSpec> inputs = createEmailInputs(operation,
+            key -> getPostJoinMessage(player, key));
+        if (inputs == null) {
+            return null;
+        }
+        return new DialogWindowSpec(
+            getPostJoinMessage(player, emailLabelKey(operation)),
+            inputs,
+            getPostJoinMessage(player, MessageKey.DIALOG_EMAIL_SUBMIT),
+            getPostJoinMessage(player, MessageKey.DIALOG_CANCEL_BUTTON),
+            true,
+            true,
+            null);
+    }
+
+    private static List<DialogInputSpec> createEmailInputs(String operation,
+                                                           Function<MessageKey, String> textResolver) {
+        return switch (operation) {
+            case "add" -> List.of(
+                new DialogInputSpec("email", textResolver.apply(MessageKey.DIALOG_EMAIL_EMAIL_FIELD),
+                    EMAIL_MAX_INPUT_LENGTH),
+                new DialogInputSpec("confirm", textResolver.apply(MessageKey.DIALOG_EMAIL_CONFIRM_FIELD),
+                    EMAIL_MAX_INPUT_LENGTH));
+            case "change" -> List.of(
+                new DialogInputSpec("old", textResolver.apply(MessageKey.DIALOG_EMAIL_CURRENT_FIELD),
+                    EMAIL_MAX_INPUT_LENGTH),
+                new DialogInputSpec("email", textResolver.apply(MessageKey.DIALOG_EMAIL_NEW_FIELD),
+                    EMAIL_MAX_INPUT_LENGTH));
+            case "recover" -> List.of(
+                new DialogInputSpec("email", textResolver.apply(MessageKey.DIALOG_EMAIL_EMAIL_FIELD),
+                    EMAIL_MAX_INPUT_LENGTH));
+            case "code", "confirm" -> List.of(
+                new DialogInputSpec("code", textResolver.apply(MessageKey.DIALOG_EMAIL_CODE_FIELD),
+                    DEFAULT_MAX_INPUT_LENGTH));
+            case "setpassword" -> List.of(
+                new DialogInputSpec("password", textResolver.apply(MessageKey.DIALOG_EMAIL_NEW_PASSWORD_FIELD),
+                    DEFAULT_MAX_INPUT_LENGTH));
+            default -> null;
+        };
+    }
+
+    private static MessageKey emailLabelKey(String operation) {
+        return switch (operation) {
+            case "show" -> MessageKey.DIALOG_EMAIL_SHOW;
+            case "add" -> MessageKey.DIALOG_EMAIL_ADD;
+            case "change" -> MessageKey.DIALOG_EMAIL_CHANGE;
+            case "recover" -> MessageKey.DIALOG_EMAIL_RECOVER;
+            case "code" -> MessageKey.DIALOG_EMAIL_CODE;
+            case "setpassword" -> MessageKey.DIALOG_EMAIL_SET_PASSWORD;
+            case "confirm" -> MessageKey.DIALOG_EMAIL_CONFIRM;
+            default -> MessageKey.DIALOG_EMAIL_TITLE;
+        };
+    }
+
+    private static PlayerPermission emailPermission(String operation) {
+        return switch (operation) {
+            case "show" -> PlayerPermission.SEE_EMAIL;
+            case "add" -> PlayerPermission.ADD_EMAIL;
+            case "change" -> PlayerPermission.CHANGE_EMAIL;
+            case "confirm" -> PlayerPermission.CONFIRM_EMAIL;
+            default -> PlayerPermission.RECOVER_EMAIL;
+        };
     }
 
     public DialogWindowSpec createRegisterDialog(Player player,

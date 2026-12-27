@@ -5,6 +5,7 @@ import fr.xephi.authme.data.auth.PlayerCache;
 import fr.xephi.authme.data.captcha.RegistrationCaptchaManager;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CancellableTask;
 import fr.xephi.authme.settings.Settings;
@@ -44,6 +45,9 @@ class LimboPlayerTaskManagerTest {
 
     @InjectMocks
     private LimboPlayerTaskManager limboPlayerTaskManager;
+
+    @Mock
+    private AuditService auditService;
 
     @Mock
     private Messages messages;

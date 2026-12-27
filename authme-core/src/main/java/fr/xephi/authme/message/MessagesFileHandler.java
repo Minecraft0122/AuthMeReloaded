@@ -5,6 +5,7 @@ import fr.xephi.authme.initialization.DataFolder;
 import fr.xephi.authme.output.ConsoleLoggerFactory;
 import fr.xephi.authme.message.updater.MessageUpdater;
 import fr.xephi.authme.settings.Settings;
+import fr.xephi.authme.util.FileUtils;
 
 import javax.inject.Inject;
 
@@ -50,5 +51,16 @@ public class MessagesFileHandler extends AbstractMessageFileHandler {
     @Override
     protected String createFilePath(String language) {
         return MessagePathHelper.createMessageFilePath(language);
+    }
+
+    @Override
+    protected void prepareLanguageFile(File file, String language) {
+        if (!language.equals(getLanguage())) {
+            String languagePath = createFilePath(language);
+            String defaultPath = createFilePath(DEFAULT_LANGUAGE);
+            if (FileUtils.getResourceFromJar(languagePath) != null) {
+                messageUpdater.migrateAndSave(file, languagePath, defaultPath);
+            }
+        }
     }
 }

@@ -169,6 +169,23 @@ dialog:
     email: '&fE-mail cím'
     button: '&aVisszaállítási e-mail küldése'
 
+  email:
+    title: '&6E-mail-cím'
+    show: '&aE-mail-cím megjelenítése'
+    add: '&aE-mail-cím hozzáadása'
+    change: '&aE-mail-cím módosítása'
+    recover: '&eJelszó visszaállítása'
+    code: '&eJelszó-visszaállító kód'
+    setpassword: '&eÚj jelszó beállítása'
+    confirm: '&aE-mail-cím megerősítése kóddal'
+    email_field: '&fE-mail-cím'
+    confirm_field: '&fE-mail-cím újra'
+    current_field: '&fJelenlegi e-mail-cím'
+    new_field: '&fÚj e-mail-cím'
+    code_field: '&fKód'
+    new_password_field: '&fÚj jelszó'
+    submit: '&aKüldés'
+
   button:
     cancel: '&cMégse'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&ePrémium ellenőrzés folyamatban %name számára. Újra kell csatlakozniuk a Mojang-fiók tulajdonjogának megerősítéséhez.'
   pending_kick: '&ePrémium ellenőrzés kérve. Kérjük, csatlakozz újra a Mojang-fiókod tulajdonjogának megerősítéséhez.'
   pending_fail: '&cA prémium ellenőrzés sikertelen. Kérjük, jelentkezz be a jelszavaddal.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

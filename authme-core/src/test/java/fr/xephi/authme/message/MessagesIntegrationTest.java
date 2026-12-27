@@ -1,5 +1,7 @@
 package fr.xephi.authme.message;
 
+import ch.jalu.configme.resource.PropertyReader;
+import ch.jalu.configme.resource.YamlFileReader;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.io.Files;
 import fr.xephi.authme.ConsoleLogger;
@@ -17,11 +19,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
@@ -67,6 +72,7 @@ class MessagesIntegrationTest {
      */
     @BeforeEach
     void setUpMessages() throws IOException {
+        TestHelper.setupLogger();
         File testFile = new File(dataFolder, MessagePathHelper.createMessageFilePath("test"));
         new File(dataFolder, MessagePathHelper.MESSAGES_FOLDER).mkdirs();
         FileUtils.create(testFile);
@@ -345,6 +351,130 @@ class MessagesIntegrationTest {
         // then - should fall back to English
         assertThat(result, arrayWithSize(1));
         assertThat(result[0], equalTo("§2Successful login!"));
+    }
+
+    @Test
+    void shouldMigrateMissingEmailDialogKeyInOlderPlayerLocaleFile() throws IOException {
+        // given: an older per-player locale file does not contain the new dialog key
+        Settings settings = mock(Settings.class);
+        given(settings.getProperty(PluginSettings.MESSAGES_LANGUAGE)).willReturn("zhcn");
+        given(settings.getProperty(PluginSettings.PER_PLAYER_LOCALE)).willReturn(true);
+        File oldGermanMessages = createOldGermanMessagesFile();
+        MessageUpdater updater = new MessageUpdater();
+        MessagesFileHandler fileHandler = new MessagesFileHandler(dataFolder, settings, updater);
+        ReflectionTestUtils.invokePostConstructMethods(fileHandler);
+        Messages localizedMessages = new Messages(fileHandler, null, settings);
+
+        Player player = mock(Player.class);
+        given(player.getName()).willReturn("TestPlayer");
+        given(player.getDisplayName()).willReturn("TestPlayer");
+        given(player.getLocale()).willReturn("de_de");
+
+        // when
+        String result = localizedMessages.retrieveSingle(player, MessageKey.DIALOG_EMAIL_TITLE);
+
+        // then: the old locale file is migrated with its language-specific bundled message
+        assertThat(result, equalTo("§6E-Mail"));
+    }
+
+    @Test
+    void shouldReplaceEnglishEmailDialogPlaceholdersWhenMigratingPlayerLocaleFile() throws IOException {
+        // given: an earlier release copied English placeholders into messages_de.yml
+        Settings settings = mock(Settings.class);
+        given(settings.getProperty(PluginSettings.MESSAGES_LANGUAGE)).willReturn("zhcn");
+        given(settings.getProperty(PluginSettings.PER_PLAYER_LOCALE)).willReturn(true);
+        File oldGermanMessages = createOldGermanMessagesFile();
+        java.nio.file.Files.copy(TestHelper.getJarFile("/messages/messages_en.yml").toPath(),
+            oldGermanMessages.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        MessageUpdater updater = new MessageUpdater();
+        MessagesFileHandler fileHandler = new MessagesFileHandler(dataFolder, settings, updater);
+        ReflectionTestUtils.invokePostConstructMethods(fileHandler);
+        Messages localizedMessages = new Messages(fileHandler, null, settings);
+
+        Player player = mock(Player.class);
+        given(player.getName()).willReturn("TestPlayer");
+        given(player.getDisplayName()).willReturn("TestPlayer");
+        given(player.getLocale()).willReturn("de_de");
+
+        // when
+        String result = localizedMessages.retrieveSingle(player, MessageKey.DIALOG_EMAIL_TITLE);
+
+        // then: known English placeholders are replaced, unlike user-customized text
+        assertThat(result, equalTo("§6E-Mail"));
+        PropertyReader migratedReader = new YamlFileReader(oldGermanMessages);
+        assertThat(migratedReader.getString(MessageKey.DIALOG_EMAIL_TITLE.getKey()), equalTo("&6E-Mail"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "de_de,de", "fr_fr,fr", "ru_ru,ru", "ja_jp,ja", "zh_cn,zhcn", "zh_tw,zhtw",
+        "cs_cz,cz", "sl_si,si", "vi_vn,vn"
+    })
+    void shouldResolveEveryEmailDialogLabelFromRealPlayerLanguageResources(String locale, String language) {
+        Settings settings = mock(Settings.class);
+        given(settings.getProperty(PluginSettings.MESSAGES_LANGUAGE)).willReturn("en");
+        given(settings.getProperty(PluginSettings.PER_PLAYER_LOCALE)).willReturn(true);
+        MessagesFileHandler handler = new MessagesFileHandler(dataFolder, settings, new MessageUpdater());
+        handler.reload();
+        Messages localizedMessages = new Messages(handler, null, settings);
+        Player player = mock(Player.class);
+        given(player.getName()).willReturn("Tester");
+        given(player.getDisplayName()).willReturn("Tester");
+        given(player.getLocale()).willReturn(locale);
+        PropertyReader resource = new YamlFileReader(TestHelper.getJarFile(
+            "/" + MessagePathHelper.createMessageFilePath(language)));
+
+        for (MessageKey key : MessageKey.values()) {
+            if (key.getKey().startsWith("dialog.email.") || key == MessageKey.DIALOG_CANCEL_BUTTON) {
+                String expected = org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                    resource.getString(key.getKey()));
+                assertThat(locale + " / " + key, localizedMessages.retrieveSingle(player, key), equalTo(expected));
+            }
+        }
+    }
+
+    @Test
+    void shouldUseConfiguredLanguageForEmailDialogWhenPlayerLocaleIsDisabled() {
+        Settings settings = mock(Settings.class);
+        given(settings.getProperty(PluginSettings.MESSAGES_LANGUAGE)).willReturn("zhcn");
+        given(settings.getProperty(PluginSettings.PER_PLAYER_LOCALE)).willReturn(false);
+        MessagesFileHandler handler = new MessagesFileHandler(dataFolder, settings, new MessageUpdater());
+        handler.reload();
+        Messages localizedMessages = new Messages(handler, null, settings);
+        Player player = mock(Player.class);
+        given(player.getName()).willReturn("Tester");
+        given(player.getDisplayName()).willReturn("Tester");
+
+        assertThat(localizedMessages.retrieveSingle(player, MessageKey.DIALOG_EMAIL_TITLE), equalTo("§6邮箱"));
+    }
+
+    @Test
+    void shouldPreserveCustomAndEmptyEmailLabelsWhenMigratingOldPlayerLocaleFile() throws IOException {
+        Settings settings = mock(Settings.class);
+        given(settings.getProperty(PluginSettings.MESSAGES_LANGUAGE)).willReturn("en");
+        given(settings.getProperty(PluginSettings.PER_PLAYER_LOCALE)).willReturn(true);
+        File file = createOldGermanMessagesFile();
+        java.nio.file.Files.writeString(file.toPath(),
+            "dialog:\n  email:\n    title: '&6Mein Server'\n    submit: ''\n    add: '&aAdd Email'\n");
+        MessagesFileHandler handler = new MessagesFileHandler(dataFolder, settings, new MessageUpdater());
+        handler.reload();
+        Messages localizedMessages = new Messages(handler, null, settings);
+        Player player = mock(Player.class);
+        given(player.getName()).willReturn("Tester");
+        given(player.getDisplayName()).willReturn("Tester");
+        given(player.getLocale()).willReturn("de_de");
+
+        assertThat(localizedMessages.retrieveSingle(player, MessageKey.DIALOG_EMAIL_TITLE), equalTo("§6Mein Server"));
+        assertThat(localizedMessages.retrieveSingle(player, MessageKey.DIALOG_EMAIL_SUBMIT), equalTo(""));
+        assertThat(localizedMessages.retrieveSingle(player, MessageKey.DIALOG_EMAIL_ADD),
+            equalTo("§aE-Mail hinzufügen"));
+    }
+
+    private File createOldGermanMessagesFile() throws IOException {
+        File file = new File(dataFolder, MessagePathHelper.createMessageFilePath("de"));
+        FileUtils.create(file);
+        java.nio.file.Files.writeString(file.toPath(), "login:\n  success: 'Anmeldung erfolgreich'\n");
+        return file;
     }
 
     private MessagesFileHandler createMessagesFileHandler() {

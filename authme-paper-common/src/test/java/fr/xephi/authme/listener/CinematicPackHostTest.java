@@ -160,4 +160,39 @@ class CinematicPackHostTest {
             assertNull(host.getPack());
         }
     }
+
+    @Test
+    void invalidExternalUrlFallsBackToTheBuiltInHost() throws Exception {
+        assertFallsBackForConfiguredUrl("cinematic/authme-login.zip");
+    }
+
+    @Test
+    void loopbackExternalUrlFallsBackToTheBuiltInHost() throws Exception {
+        assertFallsBackForConfiguredUrl("http://localhost:8088/authme-login.zip");
+    }
+
+    private void assertFallsBackForConfiguredUrl(String configuredUrl) throws Exception {
+        AuthMe plugin = mock(AuthMe.class);
+        CommonService common = mock(CommonService.class);
+        Path dataFolder = directory.resolve("fallback-" + Math.abs(configuredUrl.hashCode()));
+        Files.createDirectories(dataFolder);
+        when(plugin.getDataFolder()).thenReturn(dataFolder.toFile());
+        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        when(common.getProperty(any())).thenAnswer(call -> ((Property<?>) call.getArgument(0)).getDefaultValue());
+        when(common.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL))
+            .thenReturn(configuredUrl);
+        when(common.getProperty(RegistrationSettings.CINEMATIC_HOST_PORT)).thenReturn(0);
+        when(common.getProperty(RegistrationSettings.CINEMATIC_HOST_BIND)).thenReturn("127.0.0.1");
+        try (var host = new CinematicPackHost()) {
+            for (var field : CinematicPackHost.class.getDeclaredFields()) {
+                if (field.getType() == AuthMe.class || field.getType() == CommonService.class) {
+                    field.setAccessible(true);
+                    field.set(host, field.getType() == AuthMe.class ? plugin : common);
+                }
+            }
+            host.initialize();
+            assertNotNull(host.getPack(), "An unusable URL must not disable the built-in host");
+            assertTrue(host.getPack().url().startsWith("http://localhost:"));
+        }
+    }
 }

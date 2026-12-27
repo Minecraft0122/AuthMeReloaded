@@ -169,6 +169,23 @@ dialog:
     email: '&fĐịa chỉ Email'
     button: '&aGửi Email Khôi Phục'
 
+  email:
+    title: '&6Địa chỉ email'
+    show: '&aHiển thị email'
+    add: '&aThêm email'
+    change: '&aĐổi email'
+    recover: '&eKhôi phục mật khẩu'
+    code: '&eMã khôi phục mật khẩu'
+    setpassword: '&eĐặt mật khẩu mới'
+    confirm: '&aXác nhận email'
+    email_field: '&fĐịa chỉ email'
+    confirm_field: '&fNhập lại địa chỉ email'
+    current_field: '&fĐịa chỉ email hiện tại'
+    new_field: '&fĐịa chỉ email mới'
+    code_field: '&fMã'
+    new_password_field: '&fMật khẩu mới'
+    submit: '&aGửi'
+
   button:
     cancel: '&cHủy'
 
@@ -255,3 +272,13 @@ premium:
   pending_kick: '&eĐã yêu cầu xác minh premium. Vui lòng kết nối lại để xác nhận quyền sở hữu tài khoản Mojang của bạn.'
   pending_fail: '&cXác minh premium thất bại. Vui lòng đăng nhập bằng mật khẩu của bạn.'
 
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

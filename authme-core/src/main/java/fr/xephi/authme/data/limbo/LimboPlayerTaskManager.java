@@ -6,6 +6,7 @@ import fr.xephi.authme.data.captcha.RegistrationCaptchaManager;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
 import fr.xephi.authme.service.BukkitService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.CancellableTask;
 import fr.xephi.authme.settings.Settings;
 import fr.xephi.authme.settings.properties.RegistrationSettings;
@@ -31,6 +32,9 @@ class LimboPlayerTaskManager {
 
     @Inject
     private BukkitService bukkitService;
+
+    @Inject
+    private AuditService auditService;
 
     @Inject
     private PlayerCache playerCache;
@@ -74,7 +78,8 @@ class LimboPlayerTaskManager {
         final int timeout = settings.getProperty(timeoutProperty) * TICKS_PER_SECOND;
         if (timeout > 0) {
             String message = messages.retrieveSingle(player, MessageKey.LOGIN_TIMEOUT_ERROR);
-            CancellableTask task = bukkitService.runTaskLater(player, new TimeoutTask(player, message, playerCache), timeout);
+            CancellableTask task = bukkitService.runTaskLater(player,
+                new TimeoutTask(player, message, playerCache, () -> auditService.recordTimeout(player)), timeout);
             limbo.setTimeoutTask(task);
         }
     }

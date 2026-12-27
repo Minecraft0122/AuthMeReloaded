@@ -3,6 +3,11 @@ package fr.xephi.authme.service;
 import fr.xephi.authme.mail.EmailService;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
+import fr.xephi.authme.permission.PermissionsManager;
+import fr.xephi.authme.permission.PlayerPermission;
+import fr.xephi.authme.platform.DialogButtonSpec;
+import fr.xephi.authme.platform.DialogInputSpec;
+import fr.xephi.authme.platform.DialogMenuSpec;
 import fr.xephi.authme.platform.DialogWindowSpec;
 import fr.xephi.authme.process.register.RegisterSecondaryArgument;
 import fr.xephi.authme.process.register.RegistrationType;
@@ -13,6 +18,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Set;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -40,6 +48,9 @@ class DialogWindowServiceTest {
 
     @Mock
     private EmailService emailService;
+
+    @Mock
+    private PermissionsManager permissionsManager;
 
     @Test
     void shouldBuildPostJoinLoginDialogWithForgotPasswordButtonWhenEmailServiceConfigured() {
@@ -210,5 +221,77 @@ class DialogWindowServiceTest {
         assertThat(dialog.body(), is("error"));
         assertThat(dialog.showSecondaryButton(), is(true));
         assertThat(dialog.buttonColumns(), is(1));
+    }
+
+    @Test
+    void shouldBuildEmailMenuWithTranslatedLabelsOfPermittedOperations() {
+        // given
+        Player player = org.mockito.Mockito.mock(Player.class);
+        given(commonService.retrieveSingleMessage(eq(player), any(MessageKey.class)))
+            .willAnswer(invocation -> invocation.getArgument(1, MessageKey.class).getKey());
+        Set<PlayerPermission> permitted = Set.of(PlayerPermission.SEE_EMAIL, PlayerPermission.ADD_EMAIL,
+            PlayerPermission.RECOVER_EMAIL);
+        given(permissionsManager.hasPermission(eq(player), any(PlayerPermission.class)))
+            .willAnswer(invocation -> permitted.contains(invocation.getArgument(1, PlayerPermission.class)));
+
+        // when
+        DialogMenuSpec menu = dialogWindowService.createEmailMenuDialog(player);
+
+        // then
+        assertThat(menu.title(), is("dialog.email.title"));
+        assertThat(menu.cancelButtonLabel(), is("dialog.button.cancel"));
+        assertThat(menu.canCloseWithEscape(), is(true));
+        assertThat(menu.buttons().stream().map(DialogButtonSpec::label).toList(),
+            contains("dialog.email.show", "dialog.email.add", "dialog.email.recover",
+                "dialog.email.code", "dialog.email.setpassword"));
+        assertThat(menu.buttons().get(0).command(), is(List.of("email", "show")));
+        assertThat(menu.buttons().get(1).command(), is(List.of("email", "add")));
+        assertThat(menu.buttons().get(2).command(), is(List.of("email", "recover")));
+    }
+
+    @Test
+    void shouldReturnNoEmailMenuWhenNoOperationIsPermitted() {
+        // given
+        Player player = org.mockito.Mockito.mock(Player.class);
+
+        // when
+        DialogMenuSpec menu = dialogWindowService.createEmailMenuDialog(player);
+
+        // then
+        assertThat(menu, is(nullValue()));
+    }
+
+    @Test
+    void shouldBuildTranslatedEmailAddForm() {
+        // given
+        Player player = org.mockito.Mockito.mock(Player.class);
+        given(commonService.retrieveSingleMessage(eq(player), any(MessageKey.class)))
+            .willAnswer(invocation -> invocation.getArgument(1, MessageKey.class).getKey());
+
+        // when
+        DialogWindowSpec dialog = dialogWindowService.createEmailOperationDialog(player, "add");
+
+        // then
+        assertThat(dialog.title(), is("dialog.email.add"));
+        assertThat(dialog.primaryButtonLabel(), is("dialog.email.submit"));
+        assertThat(dialog.secondaryButtonLabel(), is("dialog.button.cancel"));
+        assertThat(dialog.showSecondaryButton(), is(true));
+        assertThat(dialog.canCloseWithEscape(), is(true));
+        assertThat(dialog.buttonColumns(), is(2));
+        assertThat(dialog.inputs().stream().map(DialogInputSpec::id).toList(), contains("email", "confirm"));
+        assertThat(dialog.inputs().stream().map(DialogInputSpec::label).toList(),
+            contains("dialog.email.email_field", "dialog.email.confirm_field"));
+    }
+
+    @Test
+    void shouldReturnNoEmailFormForOperationHandledInChat() {
+        // given
+        Player player = org.mockito.Mockito.mock(Player.class);
+
+        // when
+        DialogWindowSpec dialog = dialogWindowService.createEmailOperationDialog(player, "show");
+
+        // then
+        assertThat(dialog, is(nullValue()));
     }
 }

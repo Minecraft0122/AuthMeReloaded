@@ -4,6 +4,7 @@ import fr.xephi.authme.AuthMe;
 import fr.xephi.authme.events.LoginEvent;
 import fr.xephi.authme.events.LogoutEvent;
 import fr.xephi.authme.events.RegisterEvent;
+import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.platform.PaperDialogHelper;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CancellableTask;
@@ -14,6 +15,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -31,16 +33,20 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Paper/Folia presentation only; authentication and restrictions stay owned by the core. */
 public final class PaperCinematicLoginListener implements Listener {
 
+    /** Maximum wait for a resource pack status before the login dialog is shown without the background. */
+    private static final long PACK_WAIT_TIMEOUT_TICKS = 300L;
+
     private static final Component BRAND = Component.text("AUTHME", NamedTextColor.WHITE)
         .decorate(TextDecoration.BOLD);
-    private static final Component SUBTITLE = Component.text("请完成登录或注册", NamedTextColor.GRAY);
-    private static final Component ACTION = Component.text("请使用登录表单，或输入 /login、/register", NamedTextColor.GRAY);
+    private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.legacySection();
 
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
+    private final AtomicBoolean warnedUnreachablePackHost = new AtomicBoolean();
 
     @Inject
     private ListenerService listenerService;
@@ -59,6 +65,11 @@ public final class PaperCinematicLoginListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         // Let AuthMe's join/session restoration settle; also avoids sending HUD before world placement.
         Player player = event.getPlayer();
+        if (shouldPresentCinematic(player)) {
+            // The client reloads resources for the pack and drops any dialog opened before that finishes,
+            // so the login dialog has to wait for the pack outcome.
+            PaperDialogHelper.markPackPending(player);
+        }
         bukkitService.scheduleSyncDelayedTask(player, () -> start(player), 20L);
     }
 
@@ -111,38 +122,52 @@ public final class PaperCinematicLoginListener implements Listener {
         }
         switch (event.getStatus()) {
             case SUCCESSFULLY_LOADED -> {
-                session.status = ACTION;
-                if (session.background != null) {
-                    bukkitService.scheduleSyncTaskFromOptionallyAsyncTask(event.getPlayer(), () -> {
-                        if (sessions.get(event.getPlayer().getUniqueId()) == session
-                            && listenerService.shouldCancelEvent(event.getPlayer())) {
+                session.status = session.action;
+                bukkitService.scheduleSyncTaskFromOptionallyAsyncTask(event.getPlayer(), () -> {
+                    if (sessions.get(event.getPlayer().getUniqueId()) == session
+                        && listenerService.shouldCancelEvent(event.getPlayer())) {
+                        if (session.background != null) {
                             PaperDialogHelper.setBackground(event.getPlayer(), session.background);
                         }
-                    });
-                }
+                        PaperDialogHelper.releaseDeferred(event.getPlayer());
+                    }
+                });
             }
             case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD, DISCARDED -> {
-                session.status = Component.text("资源包不可用，请使用原版登录表单或命令", NamedTextColor.YELLOW);
-                event.getPlayer().showTitle(Title.title(BRAND, SUBTITLE));
+                session.status = translated(event.getPlayer(), MessageKey.CINEMATIC_PACK_UNAVAILABLE);
+                event.getPlayer().showTitle(Title.title(BRAND, session.subtitle));
+                // The pack will never provide a background, so stop waiting and let the player log in.
+                PaperDialogHelper.releaseDeferred(event.getPlayer());
             }
-            default -> session.status = Component.text("正在加载登录画面资源…", NamedTextColor.GRAY);
+            default -> session.status = translated(event.getPlayer(), MessageKey.CINEMATIC_LOADING);
         }
         event.getPlayer().sendActionBar(session.status);
     }
 
     private void start(Player player) {
-        if (!player.isOnline() || !commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED)
-            || !listenerService.shouldCancelEvent(player) || sessions.containsKey(player.getUniqueId())
-            || !clientVersion.supportsCinematic(player)) {
+        if (!shouldPresentCinematic(player) || sessions.containsKey(player.getUniqueId())) {
+            PaperDialogHelper.releaseDeferred(player);
             return;
         }
-        Session session = new Session(player);
+        Session session = new Session(player,
+            translated(player, MessageKey.CINEMATIC_SUBTITLE),
+            translated(player, MessageKey.CINEMATIC_ACTION));
         sessions.put(player.getUniqueId(), session);
-        player.showTitle(Title.title(BRAND, SUBTITLE,
+        player.showTitle(Title.title(BRAND, session.subtitle,
             Title.Times.times(Duration.ofMillis(450), Duration.ofSeconds(4), Duration.ofMillis(650))));
         player.showBossBar(session.bar);
-        player.sendActionBar(ACTION);
+        player.sendActionBar(session.action);
         sendResourcePack(session);
+        if (!session.packSent) {
+            // Nothing to wait for; do not leave the login dialog deferred.
+            PaperDialogHelper.releaseDeferred(player);
+        } else {
+            bukkitService.runTaskLater(player, () -> {
+                if (sessions.get(player.getUniqueId()) == session && listenerService.shouldCancelEvent(player)) {
+                    PaperDialogHelper.releaseDeferred(player);
+                }
+            }, PACK_WAIT_TIMEOUT_TICKS);
+        }
         session.task = bukkitService.runTaskTimer(player, () -> {
             if (sessions.get(player.getUniqueId()) != session) {
                 return;
@@ -157,12 +182,22 @@ public final class PaperCinematicLoginListener implements Listener {
         }, 20L, 20L);
     }
 
+    /** Whether this player gets the cinematic presentation, and therefore has to wait for the pack. */
+    private boolean shouldPresentCinematic(Player player) {
+        return player.isOnline()
+            && commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED)
+            && listenerService.shouldCancelEvent(player)
+            && clientVersion.supportsCinematic(player);
+    }
+
     private void sendResourcePack(Session session) {
         String url = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL).trim();
         String hash;
         if (url.isEmpty()) {
             CinematicPackHost.Pack hosted = packHost.getPack(session.player);
             if (hosted == null) {
+                plugin.getLogger().finer(() -> "No cinematic resource pack URL available for "
+                    + session.player.getName() + "; check settings.registration.cinematicUi.resourcePack");
                 return;
             }
             url = hosted.url();
@@ -174,23 +209,54 @@ public final class PaperCinematicLoginListener implements Listener {
             URI uri = URI.create(url);
             if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
                 || uri.getHost() == null) {
+                plugin.getLogger().warning("Cinematic resource pack URL '" + url
+                    + "' is not an absolute http(s) URL; no pack is sent.");
                 return;
             }
             if (!hash.isEmpty() && !hash.matches("(?i)[0-9a-f]{40}")) {
+                plugin.getLogger().warning("Cinematic resource pack SHA-1 '" + hash
+                    + "' is not 40 hexadecimal characters; no pack is sent.");
                 return;
             }
+            warnIfLoopbackHostIsUnreachable(session.player, url);
             String glyph = commonService.getProperty(RegistrationSettings.CINEMATIC_BACKGROUND_GLYPH);
             if (!glyph.isEmpty()) {
                 session.background = Component.text(glyph, NamedTextColor.WHITE).font(Key.key(
                     commonService.getProperty(RegistrationSettings.CINEMATIC_BACKGROUND_FONT)));
             }
             boolean required = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_REQUIRED);
+            String packUrl = url;
+            plugin.getLogger().fine(() -> "Sending cinematic resource pack " + packUrl
+                + " to " + session.player.getName());
             // Add only our pack. setResourcePack replaces packs supplied by other plugins.
-            session.player.addResourcePack(session.packId, url,
-                hash.isEmpty() ? null : HexFormat.of().parseHex(hash), "正在加载登录画面资源", required);
+            session.player.addResourcePack(session.packId, packUrl,
+                hash.isEmpty() ? null : HexFormat.of().parseHex(hash),
+                commonService.retrieveSingleMessage(session.player, MessageKey.CINEMATIC_PACK_PROMPT), required);
             session.packSent = true;
         } catch (IllegalArgumentException exception) {
             plugin.getLogger().warning("Invalid cinematic resource pack URL, hash or font: " + exception.getMessage());
+        }
+    }
+
+    /**
+     * A pack URL pointing at this machine's loopback interface can never be downloaded by a remote client,
+     * which is the usual symptom of a proxy or tunnel that is not told a public download URL.
+     */
+    private void warnIfLoopbackHostIsUnreachable(Player player, String url) {
+        String host = URI.create(url).getHost();
+        if (host == null || !(host.equalsIgnoreCase("localhost") || host.startsWith("127.")
+            || host.equals("::1") || host.equals("[::1]"))) {
+            return;
+        }
+        if (player.getAddress() == null || player.getAddress().getAddress() == null
+            || player.getAddress().getAddress().isLoopbackAddress()) {
+            return;
+        }
+        if (warnedUnreachablePackHost.compareAndSet(false, true)) {
+            plugin.getLogger().warning("Cinematic resource pack URL " + url
+                + " points at loopback but the player connects remotely, so the client cannot download it."
+                + " Set settings.registration.cinematicUi.resourcePack.host.publicUrl"
+                + " (for example http://play.example.com:8088).");
         }
     }
 
@@ -211,23 +277,33 @@ public final class PaperCinematicLoginListener implements Listener {
         }
         if (showSuccess && player.isOnline()) {
             player.showTitle(Title.title(
-                Component.text("ACCESS GRANTED", NamedTextColor.WHITE).decorate(TextDecoration.BOLD),
-                Component.text("欢迎回来", NamedTextColor.GRAY),
+                translated(player, MessageKey.CINEMATIC_ACCESS_GRANTED),
+                translated(player, MessageKey.CINEMATIC_WELCOME_BACK),
                 Title.Times.times(Duration.ofMillis(150), Duration.ofSeconds(1), Duration.ofMillis(700))));
         }
+    }
+
+    private Component translated(Player player, MessageKey key) {
+        return LEGACY_SERIALIZER.deserialize(commonService.retrieveSingleMessage(player, key));
     }
 
     private static final class Session {
         private final Player player;
         private final UUID packId = UUID.randomUUID();
-        private final BossBar bar = BossBar.bossBar(SUBTITLE, 1.0f, BossBar.Color.WHITE, BossBar.Overlay.NOTCHED_10);
+        private final Component subtitle;
+        private final Component action;
+        private final BossBar bar;
         private boolean packSent;
         private Component background;
-        private Component status = ACTION;
+        private Component status;
         private CancellableTask task;
 
-        private Session(Player player) {
+        private Session(Player player, Component subtitle, Component action) {
             this.player = player;
+            this.subtitle = subtitle;
+            this.action = action;
+            this.status = action;
+            this.bar = BossBar.bossBar(subtitle, 1.0f, BossBar.Color.WHITE, BossBar.Overlay.NOTCHED_10);
         }
     }
 }

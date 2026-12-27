@@ -13,8 +13,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -68,9 +72,26 @@ public final class CinematicPackHost implements AutoCloseable {
 
     @PostConstruct
     public void initialize() {
-        if (!commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED)
-            || !commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_ENABLED)
-            || !commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL).isBlank()) {
+        if (!commonService.getProperty(RegistrationSettings.CINEMATIC_ENABLED)) {
+            plugin.getLogger().info("Cinematic login UI is disabled; no resource pack is sent.");
+            return;
+        }
+        String externalUrl = commonService.getProperty(RegistrationSettings.CINEMATIC_RESOURCE_PACK_URL).trim();
+        if (!externalUrl.isEmpty()) {
+            // A typo here used to disable the cinematic silently while clients still failed to download.
+            if (isUsableHttpUrl(externalUrl) && !isLoopbackUrl(externalUrl)) {
+                plugin.getLogger().info("Cinematic resource pack uses the external URL " + externalUrl);
+                return;
+            }
+            plugin.getLogger().warning("Cinematic resource pack URL '" + externalUrl + "' "
+                + (isUsableHttpUrl(externalUrl)
+                    ? "points at this machine's loopback interface, which remote clients cannot download; "
+                    : "is not an absolute http(s) URL; ")
+                + "using the built-in host instead.");
+        }
+        if (!commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_ENABLED)) {
+            plugin.getLogger().warning("Cinematic resource pack host is disabled and no external URL is set; "
+                + "players receive no cinematic pack.");
             return;
         }
         try {
@@ -115,11 +136,53 @@ public final class CinematicPackHost implements AutoCloseable {
                     + "; download URLs use each player's server hostname. Open TCP " + getPort()
                     + ", or set publicUrl for proxy/NAT setups."
                 : "Cinematic resource pack ready: " + pack.url() + " (SHA-1 " + digest + ")");
+            verifyServing();
         } catch (IOException | IllegalArgumentException exception) {
             close();
             plugin.getLogger().warning("Cinematic resource pack host unavailable; login remains available: "
                 + exception.getMessage());
         }
+    }
+
+    /** Downloads the pack once from this server so a broken bind/URL setup is reported immediately. */
+    private void verifyServing() {
+        String bind = commonService.getProperty(RegistrationSettings.CINEMATIC_HOST_BIND);
+        String address = bind.isBlank() || "0.0.0.0".equals(bind) || "::".equals(bind) ? "127.0.0.1" : bind;
+        URI uri = URI.create("http://" + address + ":" + getPort() + URI.create(pack.url()).getRawPath());
+        try (HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
+            HttpResponse<byte[]> response = client.send(
+                HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(3)).GET().build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() != 200) {
+                plugin.getLogger().warning("Cinematic resource pack self-check returned HTTP "
+                    + response.statusCode() + " for " + uri);
+            } else if (!pack.sha1().equals(sha1(response.body()))) {
+                plugin.getLogger().warning("Cinematic resource pack self-check returned unexpected content for " + uri);
+            } else {
+                plugin.getLogger().info("Cinematic resource pack self-check passed (HTTP 200, SHA-1 matches).");
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        } catch (IOException exception) {
+            plugin.getLogger().warning("Cinematic resource pack self-check could not download " + uri
+                + ": " + exception.getMessage());
+        }
+    }
+
+    private static boolean isUsableHttpUrl(String url) {
+        try {
+            URI uri = URI.create(url);
+            return ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                && uri.getHost() != null;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
+    }
+
+    private static boolean isLoopbackUrl(String url) {
+        String host = URI.create(url).getHost();
+        return host.equalsIgnoreCase("localhost") || host.startsWith("127.")
+            || host.equals("::1") || host.equals("[::1]");
     }
 
     // Package visibility also allows a real HTTP integration test without starting a Bukkit server.

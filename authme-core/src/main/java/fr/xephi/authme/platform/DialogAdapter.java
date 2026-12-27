@@ -12,8 +12,30 @@ import java.util.function.Consumer;
  */
 public interface DialogAdapter {
 
-    /** Opens the email menu or a form. Submissions return pre-split command arguments. */
-    default boolean showEmailDialog(Player player, String operation, Consumer<List<String>> submit) {
+    /**
+     * Opens an email form. The submitted parts are the given command prefix followed by the field values,
+     * in the order of {@link DialogWindowSpec#inputs()}.
+     *
+     * @param player the player to show the form to
+     * @param dialog the resolved form text and inputs
+     * @param commandPrefix the command parts the field values are appended to
+     * @param submit receives the combined command parts
+     * @return true if the form was shown
+     */
+    default boolean showEmailDialog(Player player, DialogWindowSpec dialog, List<String> commandPrefix,
+                                    Consumer<List<String>> submit) {
+        return false;
+    }
+
+    /**
+     * Opens the email command menu. Each button submits the command defined by its {@link DialogButtonSpec}.
+     *
+     * @param player the player to show the menu to
+     * @param menu the resolved menu text and buttons
+     * @param submit receives the command parts of the clicked button
+     * @return true if the menu was shown
+     */
+    default boolean showEmailMenu(Player player, DialogMenuSpec menu, Consumer<List<String>> submit) {
         return false;
     }
 

@@ -3,6 +3,7 @@ package fr.xephi.authme.command;
 import com.google.common.collect.ImmutableList;
 import fr.xephi.authme.command.executable.HelpCommand;
 import fr.xephi.authme.command.executable.authme.AccountsCommand;
+import fr.xephi.authme.command.executable.authme.AuditCommand;
 import fr.xephi.authme.command.executable.authme.AuthMeCommand;
 import fr.xephi.authme.command.executable.authme.BackupCommand;
 import fr.xephi.authme.command.executable.authme.ChangePasswordAdminCommand;
@@ -282,6 +283,20 @@ public class CommandInitializer {
             .withArgument("player", "Player name or IP", OPTIONAL)
             .permission(AdminPermission.ACCOUNTS)
             .executableCommand(AccountsCommand.class)
+            .register();
+
+        // Register the audit command
+        CommandDescription.builder()
+            .parent(authmeBase)
+            .labels("audit", "auditlog")
+            .description("Read the player audit log")
+            .detailedDescription("Shows join, register and login records, including failed logins."
+                + " All servers that share the database are covered.")
+            .withArgument("mode", "player, recent, ip or stats", MANDATORY)
+            .withArgument("value", "Player name, IP address or page", OPTIONAL)
+            .withArgument("page", "Page number", OPTIONAL)
+            .permission(AdminPermission.AUDIT)
+            .executableCommand(AuditCommand.class)
             .register();
 
         // Register the getemail command

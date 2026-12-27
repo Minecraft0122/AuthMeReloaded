@@ -11,6 +11,7 @@ import fr.xephi.authme.permission.PlayerStatePermission;
 import fr.xephi.authme.platform.DialogAdapter;
 import fr.xephi.authme.process.SynchronousProcess;
 import fr.xephi.authme.service.DialogStateService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.BukkitService;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.service.JoinMessageService;
@@ -38,6 +39,9 @@ public class ProcessSyncPlayerLogin implements SynchronousProcess {
 
     @Inject
     private BungeeSender bungeeSender;
+
+    @Inject
+    private AuditService auditService;
 
     @Inject
     private LimboService limboService;
@@ -145,6 +149,7 @@ public class ProcessSyncPlayerLogin implements SynchronousProcess {
 
         // The Login event now fires (as intended) after everything is processed
         bukkitService.callEvent(new LoginEvent(player));
+        auditService.recordLoginSuccess(player);
 
         // Login is done, display welcome message
         welcomeMessageConfiguration.sendWelcomeMessage(player);

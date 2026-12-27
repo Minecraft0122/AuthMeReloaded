@@ -40,6 +40,16 @@ public class JarMessageSource {
         return message == null ? getString(key, defaultJarMessages) : message;
     }
 
+    /** Returns the message for the given key from the configured local-language JAR file only. */
+    public String getLocalMessageFromJar(Property<?> property) {
+        return getString(property.getPath(), localJarMessages);
+    }
+
+    /** Returns the message for the given key from the default-language JAR file only. */
+    public String getDefaultMessageFromJar(Property<?> property) {
+        return getString(property.getPath(), defaultJarMessages);
+    }
+
     private static String getString(String path, PropertyReader reader) {
         return reader == null ? null : reader.getString(path);
     }

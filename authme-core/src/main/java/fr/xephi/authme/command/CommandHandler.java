@@ -6,6 +6,9 @@ import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
 import fr.xephi.authme.permission.PermissionsManager;
 import fr.xephi.authme.platform.DialogAdapter;
+import fr.xephi.authme.platform.DialogMenuSpec;
+import fr.xephi.authme.platform.DialogWindowSpec;
+import fr.xephi.authme.service.DialogWindowService;
 import fr.xephi.authme.command.executable.email.EmailBaseCommand;
 import org.bukkit.entity.Player;
 import fr.xephi.authme.util.StringUtils;
@@ -35,6 +38,7 @@ public class CommandHandler {
     private final Messages messages;
     private final HelpProvider helpProvider;
     private final DialogAdapter dialogAdapter;
+    private final DialogWindowService dialogWindowService;
 
     /**
      * Map with ExecutableCommand children. The key is the type of the value.
@@ -44,12 +48,13 @@ public class CommandHandler {
     @Inject
     CommandHandler(Factory<ExecutableCommand> commandFactory, CommandMapper commandMapper,
                    PermissionsManager permissionsManager, Messages messages, HelpProvider helpProvider,
-                   DialogAdapter dialogAdapter) {
+                   DialogAdapter dialogAdapter, DialogWindowService dialogWindowService) {
         this.commandMapper = commandMapper;
         this.permissionsManager = permissionsManager;
         this.messages = messages;
         this.helpProvider = helpProvider;
         this.dialogAdapter = dialogAdapter;
+        this.dialogWindowService = dialogWindowService;
         initializeCommands(commandFactory, commandMapper.getCommandClasses());
     }
 
@@ -216,6 +221,14 @@ public class CommandHandler {
         // Use the canonical label so aliases open the same form. Re-run the mapper on submit:
         // permission and authentication checks must still apply after the form was opened.
         String operation = labels.size() == 1 ? "" : result.getCommandDescription().getLabels().get(0);
-        return dialogAdapter.showEmailDialog(player, operation, parts -> processCommand(player, parts));
+        if (operation.isEmpty()) {
+            DialogMenuSpec menu = dialogWindowService.createEmailMenuDialog(player);
+            return menu != null
+                && dialogAdapter.showEmailMenu(player, menu, parts -> processCommand(player, parts));
+        }
+        DialogWindowSpec dialog = dialogWindowService.createEmailOperationDialog(player, operation);
+        return dialog != null
+            && dialogAdapter.showEmailDialog(player, dialog, List.of("email", operation),
+                parts -> processCommand(player, parts));
     }
 }

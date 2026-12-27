@@ -169,6 +169,23 @@ dialog:
     email: '&fE-poštni naslov'
     button: '&aPošlji e-pošto za obnovitev'
 
+  email:
+    title: '&6E-pošta'
+    show: '&aPrikaži e-poštni naslov'
+    add: '&aDodaj e-poštni naslov'
+    change: '&aSpremeni e-poštni naslov'
+    recover: '&eObnovi geslo'
+    code: '&eKoda za obnovitev gesla'
+    setpassword: '&eNastavi novo geslo'
+    confirm: '&aPotrdi e-poštni naslov'
+    email_field: '&fE-poštni naslov'
+    confirm_field: '&fPonovite e-poštni naslov'
+    current_field: '&fTrenutni e-poštni naslov'
+    new_field: '&fNov e-poštni naslov'
+    code_field: '&fKoda'
+    new_password_field: '&fNovo geslo'
+    submit: '&aPošlji'
+
   button:
     cancel: '&cPrekliči'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&ePremium preverjanje je v teku za %name. Znova se morajo povezati, da potrdijo lastništvo računa Mojang.'
   pending_kick: '&eZahtevano je premium preverjanje. Prosimo, povežite se znova, da potrdite lastništvo svojega računa Mojang.'
   pending_fail: '&cPremium preverjanje ni uspelo. Prosimo, prijavite se z geslom.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

@@ -169,6 +169,23 @@ dialog:
     email: '&fEmail adresa'
     button: '&aPošalji email za oporavak'
 
+  email:
+    title: '&6Imejl'
+    show: '&aPrikaži imejl adresu'
+    add: '&aDodaj imejl adresu'
+    change: '&aPromeni imejl adresu'
+    recover: '&eOporavi lozinku'
+    code: '&eKod za oporavak lozinke'
+    setpassword: '&ePostavi novu lozinku'
+    confirm: '&aPotvrdi imejl adresu'
+    email_field: '&fImejl adresa'
+    confirm_field: '&fPonovite imejl adresu'
+    current_field: '&fTrenutna imejl adresa'
+    new_field: '&fNova imejl adresa'
+    code_field: '&fKod'
+    new_password_field: '&fNova lozinka'
+    submit: '&aPošalji'
+
   button:
     cancel: '&cOtkaži'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&eПремиум верификација чека за %name. Морају се поново повезати да потврде власништво над Mojang налогом.'
   pending_kick: '&eЗатражена је премиум верификација. Поново се повежите да потврдите власништво над вашим Mojang налогом.'
   pending_fail: '&cПремиум верификација није успела. Молимо пријавите се лозинком.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

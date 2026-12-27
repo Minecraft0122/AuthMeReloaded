@@ -169,6 +169,23 @@ dialog:
     email: '&f电子邮件地址'
     button: '&a发送找回邮件'
 
+  email:
+    title: '&6邮箱'
+    show: '&a查看邮箱'
+    add: '&a绑定邮箱'
+    change: '&a更换邮箱'
+    recover: '&e找回密码'
+    code: '&e找回验证码'
+    setpassword: '&e设置新密码'
+    confirm: '&a验证邮箱'
+    email_field: '&f邮箱地址'
+    confirm_field: '&f再次输入邮箱'
+    current_field: '&f原邮箱'
+    new_field: '&f新邮箱'
+    code_field: '&f验证码'
+    new_password_field: '&f新密码'
+    submit: '&a提交'
+
   button:
     cancel: '&c取消'
 
@@ -254,3 +271,29 @@ premium:
     pending: '&e正在等待 %name 的正版验证。他们必须重新连接以确认 Mojang 账户的所有权。'
   pending_kick: '&e已请求正版验证。请重新连接以确认您的 Mojang 账户所有权。'
   pending_fail: '&c正版验证失败。请使用密码登录。'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7请完成登录或注册'
+  action: '&7请使用登录表单，或输入 /login、/register'
+  loading: '&7正在加载登录画面资源...'
+  pack_unavailable: '&e资源包不可用，请使用原版登录表单或命令'
+  pack_prompt: '正在加载登录画面资源'
+  access_granted: '&f&l访问已授权'
+  welcome_back: '&7欢迎回来'
+
+# Audit log
+audit:
+  disabled: '&c本服务器未启用审计日志。'
+  query_failed: '&c读取审计日志失败，请查看控制台。'
+  usage: '&c用法：/%cmd audit player|recent|ip|stats <值> [页码]'
+  no_records: '&e没有 &f%query&e 的审计记录。'
+  header: '&6[审计] &f%query &7- 共 %total 条，第 %page/%pages 页'
+  entry: '&7%time &f%server &e%event &f%result &7%ip'
+  stats: '&6[审计] &f%player &7- 共 %total 条，登录成功 %logins 次，失败 %failures 次；最早 %first，最近 %last'
+  result:
+    success: '&a成功'
+    wrong_password: '&c密码错误'
+    failure: '&c失败'
+    denied: '&e被拦截'
+    timeout: '&7超时'

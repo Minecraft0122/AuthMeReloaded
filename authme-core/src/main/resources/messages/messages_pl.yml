@@ -169,6 +169,23 @@ dialog:
     email: '&fAdres e-mail'
     button: '&aWyślij e-mail odzyskiwania'
 
+  email:
+    title: '&6E-mail'
+    show: '&aPokaż adres e-mail'
+    add: '&aDodaj adres e-mail'
+    change: '&aZmień adres e-mail'
+    recover: '&eOdzyskaj hasło'
+    code: '&eKod odzyskiwania hasła'
+    setpassword: '&eUstaw nowe hasło'
+    confirm: '&aPotwierdź adres e-mail'
+    email_field: '&fAdres e-mail'
+    confirm_field: '&fPowtórz adres e-mail'
+    current_field: '&fObecny adres e-mail'
+    new_field: '&fNowy adres e-mail'
+    code_field: '&fKod'
+    new_password_field: '&fNowe hasło'
+    submit: '&aWyślij'
+
   button:
     cancel: '&cAnuluj'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&eWeryfikacja premium oczekuje dla %name. Muszą się ponownie połączyć, aby potwierdzić właściciela konta Mojang.'
   pending_kick: '&eZażądano weryfikacji premium. Połącz się ponownie, aby potwierdzić właściciela swojego konta Mojang.'
   pending_fail: '&cWeryfikacja premium nie powiodła się. Zaloguj się za pomocą hasła.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

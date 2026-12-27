@@ -170,6 +170,23 @@ dialog:
     email: '&fIndirizzo email'
     button: '&aInvia email di recupero'
 
+  email:
+    title: '&6Indirizzo email'
+    show: '&aMostra indirizzo email'
+    add: '&aAggiungi indirizzo email'
+    change: '&aModifica indirizzo email'
+    recover: '&eRecupera la password'
+    code: '&eCodice di recupero della password'
+    setpassword: '&eImposta una nuova password'
+    confirm: '&aConferma email con codice'
+    email_field: '&fIndirizzo email'
+    confirm_field: '&fRipeti l''indirizzo email'
+    current_field: '&fIndirizzo email attuale'
+    new_field: '&fNuovo indirizzo email'
+    code_field: '&fCodice'
+    new_password_field: '&fNuova password'
+    submit: '&aInvia'
+
   button:
     cancel: '&cAnnulla'
 
@@ -255,3 +272,13 @@ premium:
     pending: '&eVerifica premium in sospeso per %name. Deve riconnettersi per confermare la proprietà dell''account Mojang.'
   pending_kick: '&eVerifica premium richiesta. Riconnettiti per confermare la proprietà del tuo account Mojang.'
   pending_fail: '&cVerifica premium non riuscita. Accedi con la tua password.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

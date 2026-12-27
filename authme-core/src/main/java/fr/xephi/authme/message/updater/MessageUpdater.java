@@ -31,6 +31,11 @@ import static java.util.Collections.singletonList;
  */
 public class MessageUpdater {
 
+    /**
+     * Message sections that were once shipped with English placeholder text in every locale file.
+     */
+    private static final List<String> LOCALIZED_PLACEHOLDER_SECTIONS = List.of("dialog.email.", "cinematic.");
+
     private ConsoleLogger logger = ConsoleLoggerFactory.get(MessageUpdater.class);
 
     /**
@@ -65,10 +70,12 @@ public class MessageUpdater {
         boolean movedOldKeys = migrateOldKeys(reader, configurationData);
         // Step 2: Perform newer migrations
         boolean movedNewerKeys = migrateKeys(reader, configurationData);
-        // Step 3: Take any missing messages from the message files shipped in the AuthMe JAR
+        // Step 3: Replace only the old built-in English placeholders in locale files that now have translations.
+        boolean migratedPlaceholders = migrateShippedEnglishPlaceholders(jarMessageSource, configurationData);
+        // Step 4: Take any missing messages from the message files shipped in the AuthMe JAR
         boolean addedMissingKeys = addMissingKeys(jarMessageSource, configurationData);
 
-        if (movedOldKeys || movedNewerKeys || addedMissingKeys) {
+        if (movedOldKeys || movedNewerKeys || migratedPlaceholders || addedMissingKeys) {
             backupMessagesFile(userFile);
 
             userResource.exportProperties(configurationData);
@@ -76,6 +83,28 @@ public class MessageUpdater {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Earlier releases shipped English placeholder text in some sections of every locale file. Replace exact copies
+     * of those known defaults when that key has a real translation in the same language; preserve customized values.
+     */
+    private boolean migrateShippedEnglishPlaceholders(JarMessageSource jarMessageSource,
+                                                      MessageKeyConfigurationData configurationData) {
+        boolean hasChange = false;
+        for (Property<String> property : configurationData.getAllMessageProperties()) {
+            if (LOCALIZED_PLACEHOLDER_SECTIONS.stream().noneMatch(property.getPath()::startsWith)) {
+                continue;
+            }
+            String oldPlaceholder = jarMessageSource.getDefaultMessageFromJar(property);
+            String localizedMessage = jarMessageSource.getLocalMessageFromJar(property);
+            if (oldPlaceholder != null && localizedMessage != null && !localizedMessage.equals(oldPlaceholder)
+                && oldPlaceholder.equals(configurationData.getValue(property))) {
+                configurationData.setValue(property, localizedMessage);
+                hasChange = true;
+            }
+        }
+        return hasChange;
     }
 
     private boolean migrateKeys(PropertyReader propertyReader, MessageKeyConfigurationData configurationData) {
@@ -150,6 +179,8 @@ public class MessageUpdater {
             .put("time", "Time units")
             .put("two_factor", "Two-factor authentication")
             .put("dialog", "Dialog UI")
+            .put("cinematic", "Cinematic login UI")
+            .put("audit", "Audit log")
             .put("command", "Command validation messages")
             .put("admin", "Admin command messages")
             .put("premium", "Premium mode")

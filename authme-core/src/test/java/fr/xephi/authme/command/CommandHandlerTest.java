@@ -10,6 +10,11 @@ import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.message.Messages;
 import fr.xephi.authme.permission.PermissionsManager;
 import fr.xephi.authme.platform.DialogAdapter;
+import fr.xephi.authme.platform.DialogButtonSpec;
+import fr.xephi.authme.platform.DialogInputSpec;
+import fr.xephi.authme.platform.DialogMenuSpec;
+import fr.xephi.authme.platform.DialogWindowSpec;
+import fr.xephi.authme.service.DialogWindowService;
 import fr.xephi.authme.command.executable.email.EmailBaseCommand;
 import org.bukkit.entity.Player;
 import java.util.List;
@@ -60,15 +65,19 @@ class CommandHandlerTest {
     void shouldOpenEmailMenuForBareEmailCommand() {
         Player player = mock(Player.class);
         CommandDescription description = mock(CommandDescription.class);
+        DialogMenuSpec menu = new DialogMenuSpec("Email",
+            List.of(new DialogButtonSpec("Show Email", List.of("email", "show"))), "Cancel", true);
         doReturn(EmailBaseCommand.class).when(description).getExecutableCommand();
         given(commandMapper.mapPartsToCommand(player, List.of("email")))
             .willReturn(new FoundCommandResult(description, List.of("email"), List.of(), 0, SUCCESS));
         given(dialogAdapter.isDialogSupported(player)).willReturn(true);
-        given(dialogAdapter.showEmailDialog(eq(player), eq(""), any())).willReturn(true);
+        given(dialogWindowService.createEmailMenuDialog(player)).willReturn(menu);
+        given(dialogAdapter.showEmailMenu(eq(player), eq(menu), any())).willReturn(true);
 
         handler.processCommand(player, List.of("email"));
 
-        verify(dialogAdapter).showEmailDialog(eq(player), eq(""), any());
+        verify(dialogAdapter).showEmailMenu(eq(player), eq(menu), any());
+        verify(dialogAdapter, never()).showEmailDialog(any(), any(), any(), any());
         verifyNoHelp();
     }
 
@@ -80,13 +89,20 @@ class CommandHandlerTest {
         given(description.getLabels()).willReturn(List.of("add", "addemail"));
         given(permissionsManager.hasPermission(player, null)).willReturn(true);
         given(dialogAdapter.isDialogSupported(player)).willReturn(true);
-        given(dialogAdapter.showEmailDialog(eq(player), eq("add"), any())).willReturn(true);
+        DialogWindowSpec form = new DialogWindowSpec("Add Email",
+            List.of(new DialogInputSpec("email", "Email", 254),
+                new DialogInputSpec("confirm", "Confirm Email", 254)),
+            "Submit", "Cancel", true, true, null);
+        given(dialogWindowService.createEmailOperationDialog(player, "add")).willReturn(form);
+        given(dialogAdapter.showEmailDialog(eq(player), eq(form), eq(List.of("email", "add")), any()))
+            .willReturn(true);
         given(commandMapper.mapPartsToCommand(player, List.of("email", "addemail")))
             .willReturn(new FoundCommandResult(description, List.of("email", "addemail"), List.of(),
                 0, INCORRECT_ARGUMENTS));
         handler.processCommand(player, List.of("email", "addemail"));
         ArgumentCaptor<Consumer<List<String>>> callback = ArgumentCaptor.forClass(Consumer.class);
-        verify(dialogAdapter).showEmailDialog(eq(player), eq("add"), callback.capture());
+        verify(dialogAdapter).showEmailDialog(eq(player), eq(form), eq(List.of("email", "add")),
+            callback.capture());
         String email = "a+b@example.com";
         List<String> submitted = List.of("email", "add", email, email);
         doReturn(TestLoginCommand.class).when(description).getExecutableCommand();
@@ -111,7 +127,8 @@ class CommandHandlerTest {
         handler.processCommand(player, List.of("email", "change"));
 
         verify(messages).send(player, MessageKey.NO_PERMISSION);
-        verify(dialogAdapter, never()).showEmailDialog(any(), anyString(), any());
+        verify(dialogAdapter, never()).showEmailMenu(any(), any(), any());
+        verify(dialogAdapter, never()).showEmailDialog(any(), any(), any(), any());
     }
 
     private void verifyNoHelp() {
@@ -132,6 +149,8 @@ class CommandHandlerTest {
     private HelpProvider helpProvider;
     @Mock
     private DialogAdapter dialogAdapter;
+    @Mock
+    private DialogWindowService dialogWindowService;
 
     private Map<Class<? extends ExecutableCommand>, ExecutableCommand> mockedCommands = new HashMap<>();
 
@@ -143,7 +162,7 @@ class CommandHandlerTest {
         setInjectorToMockExecutableCommandClasses();
 
         handler = new CommandHandler(commandFactory, commandMapper, permissionsManager, messages, helpProvider,
-            dialogAdapter);
+            dialogAdapter, dialogWindowService);
     }
 
     /**

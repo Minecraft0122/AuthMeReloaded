@@ -574,6 +574,116 @@ public enum MessageKey {
     /** Generic dialog cancel button label. */
     DIALOG_CANCEL_BUTTON("dialog.button.cancel"),
 
+    /** Email dialog menu title. */
+    DIALOG_EMAIL_TITLE("dialog.email.title"),
+
+    /** Email dialog label for showing the email address. */
+    DIALOG_EMAIL_SHOW("dialog.email.show"),
+
+    /** Email dialog label for adding an email address. */
+    DIALOG_EMAIL_ADD("dialog.email.add"),
+
+    /** Email dialog label for changing the email address. */
+    DIALOG_EMAIL_CHANGE("dialog.email.change"),
+
+    /** Email dialog label for recovering the password by email. */
+    DIALOG_EMAIL_RECOVER("dialog.email.recover"),
+
+    /** Email dialog label for submitting a recovery code. */
+    DIALOG_EMAIL_CODE("dialog.email.code"),
+
+    /** Email dialog label for setting a new password after recovery. */
+    DIALOG_EMAIL_SET_PASSWORD("dialog.email.setpassword"),
+
+    /** Email dialog label for confirming a new email address with a code. */
+    DIALOG_EMAIL_CONFIRM("dialog.email.confirm"),
+
+    /** Email dialog email field label. */
+    DIALOG_EMAIL_EMAIL_FIELD("dialog.email.email_field"),
+
+    /** Email dialog email confirmation field label. */
+    DIALOG_EMAIL_CONFIRM_FIELD("dialog.email.confirm_field"),
+
+    /** Email dialog current email field label. */
+    DIALOG_EMAIL_CURRENT_FIELD("dialog.email.current_field"),
+
+    /** Email dialog new email field label. */
+    DIALOG_EMAIL_NEW_FIELD("dialog.email.new_field"),
+
+    /** Email dialog code field label. */
+    DIALOG_EMAIL_CODE_FIELD("dialog.email.code_field"),
+
+    /** Email dialog new password field label. */
+    DIALOG_EMAIL_NEW_PASSWORD_FIELD("dialog.email.new_password_field"),
+
+    /** Email dialog submit button label. */
+    DIALOG_EMAIL_SUBMIT("dialog.email.submit"),
+
+    // -------------------------------------------------------------------------
+    // Cinematic login UI
+    // -------------------------------------------------------------------------
+
+    /** Subtitle shown while the cinematic login screen is displayed. */
+    CINEMATIC_SUBTITLE("cinematic.subtitle"),
+
+    /** Action bar text telling the player how to authenticate. */
+    CINEMATIC_ACTION("cinematic.action"),
+
+    /** Action bar text shown while the cinematic resource pack is loading. */
+    CINEMATIC_LOADING("cinematic.loading"),
+
+    /** Action bar text shown when the cinematic resource pack could not be loaded. */
+    CINEMATIC_PACK_UNAVAILABLE("cinematic.pack_unavailable"),
+
+    /** Prompt shown while the cinematic resource pack downloads. */
+    CINEMATIC_PACK_PROMPT("cinematic.pack_prompt"),
+
+    /** Title shown once the player successfully authenticates. */
+    CINEMATIC_ACCESS_GRANTED("cinematic.access_granted"),
+
+    /** Subtitle shown once the player successfully authenticates. */
+    CINEMATIC_WELCOME_BACK("cinematic.welcome_back"),
+
+    // -------------------------------------------------------------------------
+    // Audit log
+    // -------------------------------------------------------------------------
+
+    /** The audit log is disabled or unavailable. */
+    AUDIT_DISABLED("audit.disabled"),
+
+    /** The audit log could not be read. */
+    AUDIT_QUERY_FAILED("audit.query_failed"),
+
+    /** Usage of the audit command. */
+    AUDIT_USAGE("audit.usage", "%cmd"),
+
+    /** No audit records matched the query. */
+    AUDIT_NO_RECORDS("audit.no_records", "%query"),
+
+    /** Header line before the audit records of a page. */
+    AUDIT_HEADER("audit.header", "%query", "%total", "%page", "%pages"),
+
+    /** One audit record line. */
+    AUDIT_ENTRY("audit.entry", "%time", "%server", "%event", "%result", "%ip"),
+
+    /** Audit result: the action succeeded. */
+    AUDIT_RESULT_SUCCESS("audit.result.success"),
+
+    /** Audit result: the password was wrong. */
+    AUDIT_RESULT_WRONG_PASSWORD("audit.result.wrong_password"),
+
+    /** Audit result: the action failed. */
+    AUDIT_RESULT_FAILURE("audit.result.failure"),
+
+    /** Audit result: the action was blocked before running. */
+    AUDIT_RESULT_DENIED("audit.result.denied"),
+
+    /** Audit result: the player timed out. */
+    AUDIT_RESULT_TIMEOUT("audit.result.timeout"),
+
+    /** Summary of the audit figures of one player. */
+    AUDIT_STATS("audit.stats", "%player", "%total", "%logins", "%failures", "%first", "%last"),
+
     // -------------------------------------------------------------------------
     // Command output
     // -------------------------------------------------------------------------

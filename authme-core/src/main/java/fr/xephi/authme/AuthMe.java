@@ -18,6 +18,7 @@ import fr.xephi.authme.platform.SchedulingAdapter;
 import fr.xephi.authme.security.crypts.Sha256;
 import fr.xephi.authme.service.BackupService;
 import fr.xephi.authme.service.BukkitService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.MigrationService;
 import fr.xephi.authme.service.bungeecord.BungeeReceiver;
 import fr.xephi.authme.service.yaml.YamlParseException;
@@ -71,6 +72,9 @@ public class AuthMe extends JavaPlugin {
     private BukkitService bukkitService;
     private Injector injector;
     private BackupService backupService;
+
+    /** Player audit log; flushed before the data source is closed. */
+    private AuditService auditService;
     private ConsoleLogger logger;
 
     /**
@@ -268,6 +272,7 @@ public class AuthMe extends JavaPlugin {
         bukkitService = injector.getSingleton(BukkitService.class);
         commandHandler = injector.getSingleton(CommandHandler.class);
         backupService = injector.getSingleton(BackupService.class);
+        auditService = injector.getSingleton(AuditService.class);
 
         // Trigger instantiation (class not used elsewhere)
         injector.getSingleton(BungeeReceiver.class);
@@ -310,6 +315,10 @@ public class AuthMe extends JavaPlugin {
     @Override
     public void onDisable() {
         // onDisable is also called when we prematurely abort, so any field may be null
+        if (auditService != null) {
+            auditService.shutdown();
+            auditService = null;
+        }
         OnShutdownPlayerSaver onShutdownPlayerSaver = injector == null
             ? null
             : injector.createIfHasDependencies(OnShutdownPlayerSaver.class);

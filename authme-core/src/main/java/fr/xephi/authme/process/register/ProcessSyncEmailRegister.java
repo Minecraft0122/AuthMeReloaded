@@ -7,6 +7,7 @@ import fr.xephi.authme.output.ConsoleLoggerFactory;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.process.SynchronousProcess;
 import fr.xephi.authme.service.BukkitService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.util.PlayerUtils;
 import org.bukkit.entity.Player;
@@ -29,6 +30,9 @@ public class ProcessSyncEmailRegister implements SynchronousProcess {
     @Inject
     private LimboService limboService;
 
+    @Inject
+    private AuditService auditService;
+
     ProcessSyncEmailRegister() {
     }
 
@@ -42,6 +46,7 @@ public class ProcessSyncEmailRegister implements SynchronousProcess {
         limboService.replaceTasksAfterRegistration(player);
 
         bukkitService.callEvent(new RegisterEvent(player));
+        auditService.recordRegister(player);
         logger.fine(player.getName() + " registered " + PlayerUtils.getPlayerIp(player));
     }
 

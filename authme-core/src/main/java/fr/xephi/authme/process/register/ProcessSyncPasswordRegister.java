@@ -7,6 +7,7 @@ import fr.xephi.authme.output.ConsoleLoggerFactory;
 import fr.xephi.authme.message.MessageKey;
 import fr.xephi.authme.process.SynchronousProcess;
 import fr.xephi.authme.service.BukkitService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.service.bungeecord.BungeeSender;
 import fr.xephi.authme.settings.commandconfig.CommandManager;
@@ -32,6 +33,9 @@ public class ProcessSyncPasswordRegister implements SynchronousProcess {
 
     @Inject
     private LimboService limboService;
+
+    @Inject
+    private AuditService auditService;
 
     @Inject
     private CommandManager commandManager;
@@ -62,6 +66,7 @@ public class ProcessSyncPasswordRegister implements SynchronousProcess {
      */
     public void processPasswordRegister(Player player) {
         service.send(player, MessageKey.REGISTER_SUCCESS);
+        auditService.recordRegister(player);
 
         if (!service.getProperty(EmailSettings.MAIL_ACCOUNT).isEmpty()) {
             service.send(player, MessageKey.ADD_EMAIL_MESSAGE);

@@ -179,6 +179,23 @@ dialog:
     email: '&fЭлектрон почта адресы'
     button: '&aТергезү хатын җибәрү'
 
+  email:
+    title: '&6Электрон почта'
+    show: '&aЭлектрон почтаны күрсәтү'
+    add: '&aЭлектрон почта өстәү'
+    change: '&aЭлектрон почтаны үзгәртү'
+    recover: '&eСерсүзне тергезү'
+    code: '&eСерсүзне тергезү коды'
+    setpassword: '&eЯңа серсүз кую'
+    confirm: '&aЭлектрон почтаны раслау'
+    email_field: '&fЭлектрон почта адресы'
+    confirm_field: '&fЭлектрон почта адресын кабатлагыз'
+    current_field: '&fХәзерге электрон почта адресы'
+    new_field: '&fЯңа электрон почта адресы'
+    code_field: '&fКод'
+    new_password_field: '&fЯңа серсүз'
+    submit: '&aҖибәрү'
+
   button:
     cancel: '&cБаш тарту'
 
@@ -252,3 +269,13 @@ premium:
     pending: '&e%name өчен премиум раслау көтелә. Аның Mojang аккаунтының хуҗасы халәтен раслау өчен ул яңадан тоташырга тиеш.'
   pending_kick: '&eПремиум раслау соралды. Сезнең Mojang аккаунтының хуҗасы халәтен раслау өчен яңадан тоташыгызчы.'
   pending_fail: '&cПремиум раслау булмады. Серсүзегез кулланып керегезче.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

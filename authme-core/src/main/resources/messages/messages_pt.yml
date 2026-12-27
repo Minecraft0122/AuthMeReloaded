@@ -169,6 +169,23 @@ dialog:
     email: '&fEndereço de E-mail'
     button: '&aEnviar E-mail de Recuperação'
 
+  email:
+    title: '&6E-mail'
+    show: '&aMostrar e-mail'
+    add: '&aAdicionar e-mail'
+    change: '&aAlterar e-mail'
+    recover: '&eRecuperar senha'
+    code: '&eCódigo de recuperação de senha'
+    setpassword: '&eDefinir nova senha'
+    confirm: '&aConfirmar e-mail'
+    email_field: '&fEndereço de e-mail'
+    confirm_field: '&fRepita o endereço de e-mail'
+    current_field: '&fEndereço de e-mail atual'
+    new_field: '&fNovo endereço de e-mail'
+    code_field: '&fCódigo'
+    new_password_field: '&fNova senha'
+    submit: '&aEnviar'
+
   button:
     cancel: '&cCancelar'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&eVerificação premium pendente para %name. Têm de se reconectar para confirmar a propriedade da conta Mojang.'
   pending_kick: '&eVerificação premium solicitada. Por favor, reconecte-se para confirmar a propriedade da sua conta Mojang.'
   pending_fail: '&cVerificação premium falhou. Por favor, inicie sessão com a sua palavra-passe.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

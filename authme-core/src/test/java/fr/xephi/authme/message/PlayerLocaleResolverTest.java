@@ -34,6 +34,10 @@ class PlayerLocaleResolverTest {
         "ko_kr, ko",
         "ja_jp, ja",
         "tr_tr, tr",
+        "cs_cz, cz",
+        "sl_si, si",
+        "vi_vn, vn",
+        "ZH-CN, zhcn",
         // special cases: locale without underscore
         "fr,    fr",
         "de,    de",

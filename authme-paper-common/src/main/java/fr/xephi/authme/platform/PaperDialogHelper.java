@@ -19,8 +19,11 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
@@ -35,6 +38,10 @@ public final class PaperDialogHelper {
     private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.legacySection();
     private static final Map<UUID, Runnable> OPEN_FORMS = new ConcurrentHashMap<>();
     private static final Map<UUID, Component> BACKGROUNDS = new ConcurrentHashMap<>();
+    /** Dialog openers that wait for the cinematic resource pack to finish loading. */
+    private static final Map<UUID, Deque<Runnable>> DEFERRED_FORMS = new ConcurrentHashMap<>();
+    /** Players whose client is still downloading/reloading the cinematic resource pack. */
+    private static final Set<UUID> PACK_PENDING = ConcurrentHashMap.newKeySet();
     private static BiFunction<CommandSender, List<String>, Boolean> commandExecutor;
 
     static void setCommandExecutor(BiFunction<CommandSender, List<String>, Boolean> executor) {
@@ -53,6 +60,40 @@ public final class PaperDialogHelper {
     public static void clearPresentation(Player player) {
         OPEN_FORMS.remove(player.getUniqueId());
         BACKGROUNDS.remove(player.getUniqueId());
+        // The session ended (logged in, kicked or quit): pending dialogs must be dropped, not opened.
+        DEFERRED_FORMS.remove(player.getUniqueId());
+        PACK_PENDING.remove(player.getUniqueId());
+    }
+
+    /**
+     * Marks that the client is about to reload resources for the cinematic pack, so dialogs are deferred.
+     * The reload screen hides any dialog opened before it finishes.
+     */
+    public static void markPackPending(Player player) {
+        PACK_PENDING.add(player.getUniqueId());
+    }
+
+    static boolean isPackPending(Player player) {
+        return PACK_PENDING.contains(player.getUniqueId());
+    }
+
+    /** Returns whether the opener was deferred; the caller must not open the dialog itself in that case. */
+    static boolean deferUntilPackLoaded(Player player, Runnable opener) {
+        if (!PACK_PENDING.contains(player.getUniqueId())) {
+            return false;
+        }
+        DEFERRED_FORMS.computeIfAbsent(player.getUniqueId(), key -> new ArrayDeque<>()).add(opener);
+        return true;
+    }
+
+    /** Opens every dialog that waited for the pack; safe to call multiple times. */
+    public static void releaseDeferred(Player player) {
+        PACK_PENDING.remove(player.getUniqueId());
+        Deque<Runnable> openers = DEFERRED_FORMS.remove(player.getUniqueId());
+        if (openers == null || !player.isOnline()) {
+            return;
+        }
+        openers.forEach(Runnable::run);
     }
 
     private PaperDialogHelper() {
@@ -130,6 +171,13 @@ public final class PaperDialogHelper {
     }
 
     private static void showCommandDialog(Player player, DialogWindowSpec dialog, String commandTemplate) {
+        if (deferUntilPackLoaded(player, () -> renderCommandDialog(player, dialog, commandTemplate))) {
+            return;
+        }
+        renderCommandDialog(player, dialog, commandTemplate);
+    }
+
+    private static void renderCommandDialog(Player player, DialogWindowSpec dialog, String commandTemplate) {
         Runnable render = () -> player.showDialog(createInGameCommandDialog(player, dialog, commandTemplate));
         OPEN_FORMS.put(player.getUniqueId(), render);
         render.run();
@@ -194,76 +242,60 @@ public final class PaperDialogHelper {
         }, ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(5)).build());
     }
 
-    static boolean showEmailDialog(Player player, String operation, Consumer<List<String>> submit) {
+    static boolean showEmailMenu(Player player, DialogMenuSpec menu, Consumer<List<String>> submit) {
         OPEN_FORMS.remove(player.getUniqueId());
-        if (operation.isEmpty()) {
-            List<ActionButton> buttons = new ArrayList<>();
-            for (String name : List.of("show", "add", "change", "recover", "code", "setpassword", "confirm")) {
-                if (!player.hasPermission(emailPermission(name))) {
-                    continue;
-                }
-                buttons.add(ActionButton.builder(Component.text(emailLabel(name)))
-                    .action(submitAction(player, response -> () -> submit.accept(List.of("email", name))))
-                    .build());
-            }
-            buttons.add(ActionButton.builder(Component.text("取消 / Cancel")).build());
-            player.showDialog(Dialog.create(factory -> factory.empty()
-                .base(DialogBase.builder(Component.text("邮箱管理 / Email"))
-                    .canCloseWithEscape(true).afterAction(DialogBase.DialogAfterAction.CLOSE).build())
-                .type(DialogType.multiAction(buttons).columns(2).build())));
-            return true;
+        List<ActionButton> buttons = createMenuButtons(player, menu, submit);
+        if (menu.cancelButtonLabel() != null) {
+            buttons.add(ActionButton.builder(legacyComponent(menu.cancelButtonLabel())).build());
         }
-        List<DialogInputSpec> inputs = switch (operation) {
-            case "add" -> List.of(new DialogInputSpec("email", "邮箱地址 / Email", 254),
-                new DialogInputSpec("confirm", "再次输入邮箱 / Confirm email", 254));
-            case "change" -> List.of(new DialogInputSpec("old", "原邮箱 / Current email", 254),
-                new DialogInputSpec("email", "新邮箱 / New email", 254));
-            case "recover" -> List.of(new DialogInputSpec("email", "邮箱地址 / Email", 254));
-            case "code", "confirm" -> List.of(new DialogInputSpec("code", "验证码 / Code", 100));
-            case "setpassword" -> List.of(new DialogInputSpec("password", "新密码 / New password", 100));
-            default -> null;
-        };
-        if (inputs == null) {
-            return false;
+        player.showDialog(Dialog.create(factory -> factory.empty()
+            .base(DialogBase.builder(legacyComponent(menu.title()))
+                .canCloseWithEscape(menu.canCloseWithEscape())
+                .afterAction(DialogBase.DialogAfterAction.CLOSE).build())
+            .type(DialogType.multiAction(buttons).columns(2).build())));
+        return true;
+    }
+
+    /** Creates one button per menu entry; the labels come from the translated {@link DialogMenuSpec}. */
+    static List<ActionButton> createMenuButtons(Player player, DialogMenuSpec menu, Consumer<List<String>> submit) {
+        List<ActionButton> buttons = new ArrayList<>();
+        for (DialogButtonSpec button : menu.buttons()) {
+            buttons.add(ActionButton.builder(legacyComponent(button.label()))
+                .action(submitAction(player, response -> () -> submit.accept(button.command())))
+                .build());
         }
-        DialogWindowSpec spec = new DialogWindowSpec(emailLabel(operation), inputs, "提交 / Submit",
-            "取消 / Cancel", true, true, null);
-        ActionButton button = ActionButton.builder(Component.text(spec.primaryButtonLabel()))
+        return buttons;
+    }
+
+    static boolean showEmailDialog(Player player, DialogWindowSpec spec, List<String> commandPrefix,
+                                   Consumer<List<String>> submit) {
+        OPEN_FORMS.remove(player.getUniqueId());
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(createFormSubmitButton(player, spec, commandPrefix, submit));
+        if (spec.showSecondaryButton()) {
+            buttons.add(ActionButton.builder(legacyComponent(spec.secondaryButtonLabel())).build());
+        }
+        player.showDialog(Dialog.create(factory -> factory.empty()
+            .base(DialogBase.builder(legacyComponent(spec.title())).inputs(createInputs(spec))
+                .canCloseWithEscape(spec.canCloseWithEscape())
+                .afterAction(DialogBase.DialogAfterAction.CLOSE).build())
+            .type(DialogType.multiAction(buttons).columns(spec.buttonColumns()).build())));
+        return true;
+    }
+
+    /** Creates the submit button that appends the form's field values to the given command prefix. */
+    static ActionButton createFormSubmitButton(Player player, DialogWindowSpec spec, List<String> commandPrefix,
+                                               Consumer<List<String>> submit) {
+        List<DialogInputSpec> inputs = spec.inputs();
+        return ActionButton.builder(legacyComponent(spec.primaryButtonLabel()))
             .action(submitAction(player, response -> {
-                List<String> parts = new ArrayList<>(List.of("email", operation));
+                List<String> parts = new ArrayList<>(commandPrefix);
                 for (DialogInputSpec input : inputs) {
                     String value = response.getText(input.id());
                     parts.add(value == null ? "" : value);
                 }
                 return () -> submit.accept(parts);
             })).build();
-        player.showDialog(Dialog.create(factory -> factory.empty()
-            .base(DialogBase.builder(Component.text(spec.title())).inputs(createInputs(spec))
-                .canCloseWithEscape(true).afterAction(DialogBase.DialogAfterAction.CLOSE).build())
-            .type(DialogType.multiAction(List.of(button,
-                ActionButton.builder(Component.text(spec.secondaryButtonLabel())).build())).columns(2).build())));
-        return true;
-    }
-
-    private static String emailPermission(String operation) {
-        return "authme.player.email." + switch (operation) {
-            case "show" -> "see";
-            case "code", "setpassword" -> "recover";
-            default -> operation;
-        };
-    }
-
-    private static String emailLabel(String operation) {
-        return switch (operation) {
-            case "show" -> "查看邮箱 / Show email";
-            case "add" -> "绑定邮箱 / Add email";
-            case "change" -> "更换邮箱 / Change email";
-            case "recover" -> "找回密码 / Recover password";
-            case "code" -> "找回验证码 / Recovery code";
-            case "setpassword" -> "设置新密码 / Set password";
-            case "confirm" -> "验证邮箱 / Confirm email";
-            default -> "邮箱 / Email";
-        };
     }
 
     private static DialogType createButtonDialogType(DialogWindowSpec dialog, List<ActionButton> buttons) {

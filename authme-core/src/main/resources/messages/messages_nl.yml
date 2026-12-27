@@ -169,6 +169,23 @@ dialog:
     email: '&fE-mailadres'
     button: '&aHerstel-e-mail versturen'
 
+  email:
+    title: '&6E-mail'
+    show: '&aE-mailadres tonen'
+    add: '&aE-mailadres toevoegen'
+    change: '&aE-mailadres wijzigen'
+    recover: '&eWachtwoord herstellen'
+    code: '&eCode voor wachtwoordherstel'
+    setpassword: '&eNieuw wachtwoord instellen'
+    confirm: '&aE-mailadres bevestigen'
+    email_field: '&fE-mailadres'
+    confirm_field: '&fHerhaal je e-mailadres'
+    current_field: '&fHuidig e-mailadres'
+    new_field: '&fNieuw e-mailadres'
+    code_field: '&fVoer de code in'
+    new_password_field: '&fNieuw wachtwoord'
+    submit: '&aVerzenden'
+
   button:
     cancel: '&cAnnuleren'
 
@@ -254,3 +271,13 @@ premium:
     pending: '&ePremium verificatie in behandeling voor %name. Ze moeten opnieuw verbinden om het eigenaarschap van het Mojang-account te bevestigen.'
   pending_kick: '&ePremium verificatie aangevraagd. Verbind opnieuw om het eigenaarschap van jouw Mojang-account te bevestigen.'
   pending_fail: '&cPremium verificatie mislukt. Log in met jouw wachtwoord.'
+
+# Cinematic login UI
+cinematic:
+  subtitle: '&7Please log in or register'
+  action: '&7Use the login form, or type /login or /register'
+  loading: '&7Loading the login screen resources...'
+  pack_unavailable: '&eThe resource pack is unavailable, please use the default login form or commands'
+  pack_prompt: 'Loading the login screen resources'
+  access_granted: '&f&lACCESS GRANTED'
+  welcome_back: '&7Welcome back'

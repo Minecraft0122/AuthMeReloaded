@@ -24,6 +24,7 @@ import fr.xephi.authme.process.AsynchronousProcess;
 import fr.xephi.authme.process.SyncProcessManager;
 import fr.xephi.authme.security.PasswordSecurity;
 import fr.xephi.authme.service.BukkitService;
+import fr.xephi.authme.service.AuditService;
 import fr.xephi.authme.service.CommonService;
 import fr.xephi.authme.service.FloodgateService;
 import fr.xephi.authme.service.DialogStateService;
@@ -62,6 +63,9 @@ public class AsynchronousLogin implements AsynchronousProcess {
     private CommonService service;
     @Inject
     private FloodgateService floodgateService;
+
+    @Inject
+    private AuditService auditService;
 
     @Inject
     private PlayerCache playerCache;
@@ -190,6 +194,7 @@ public class AsynchronousLogin implements AsynchronousProcess {
         if (auth == null) {
             if (!quiet) {
                 service.send(player, MessageKey.UNKNOWN_USER);
+                auditService.recordLoginFailure(player, "unknown_user");
             }
             // Recreate the message task to immediately send the message again as response
             limboService.resetMessageTask(player, LimboMessageType.REGISTER);
@@ -236,6 +241,7 @@ public class AsynchronousLogin implements AsynchronousProcess {
         // If captcha is required send a message to the player and deny to log in
         if (loginCaptchaManager.isCaptchaRequired(name)) {
             service.send(player, MessageKey.USAGE_CAPTCHA, loginCaptchaManager.getCaptchaCodeOrGenerateNew(name));
+            auditService.recordLoginDenied(player, "captcha_required");
             return false;
         }
 
@@ -262,6 +268,7 @@ public class AsynchronousLogin implements AsynchronousProcess {
      */
     private void handleWrongPassword(Player player, PlayerAuth auth, String ip) {
         logger.fine(player.getName() + " used the wrong password");
+        auditService.recordWrongPassword(player);
 
         bukkitService.createAndCallEvent(isAsync -> new FailedLoginEvent(player, isAsync));
         if (tempbanManager.shouldTempban(ip)) {
