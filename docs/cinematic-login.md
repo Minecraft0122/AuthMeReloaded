@@ -67,6 +67,27 @@ ZIP 是插件生成文件，重启时会重建。无需安装 Python，也无需
 
 非空 `resourcePack.url` 优先使用外部托管，届时内置服务不启动，并使用手填的 `sha1`。
 
+### 只开放了少量端口的服务器 / 已有 HTTP 服务
+
+如果主机或面板只映射了游戏端口（例如 2901）和 80/443，没有额外开放 8088，内置托管
+生成的 `http://<服务器IP>:8088/authme-login-<sha1>.zip` 在玩家端将无法下载（TCP 可能
+能连上，但 HTTP 请求会被直接断开）。这时可以用已有的 HTTP 服务托管同一个 ZIP：
+
+1. 把 `plugins/AuthMe/cinematic/authme-login.zip` 上传到该 HTTP 服务的站点目录，例如
+   `/var/www/html/authme-login-9cafe09555d174713a4a3dde2ab854ac069237dc.zip`。
+   `authme-login.zip.sha1` 里的 40 位值就是文件的 SHA-1，也等于文件名中的哈希。
+2. 在 `config.yml` 里填写可公开下载的地址，并填同一个 SHA-1：
+
+```yaml
+resourcePack:
+  url: 'http://你的域名或IP/authme-login-9cafe09555d174713a4a3dde2ab854ac069237dc.zip'
+  sha1: '9cafe09555d174713a4a3dde2ab854ac069237dc'
+```
+
+`resourcePack.url` 非空后插件不再启动内置 8088 服务。替换过背景图后 hash 会变化，
+以 `authme-login.zip.sha1` 为准重新上传并更新 `url`、`sha1`。
+逐项检查：在玩家电脑上打开该 URL 应直接下载到与 `authme-login.zip` 相同字节的 ZIP。
+
 ## 客户端版本范围
 
 生成包以 **Java 1.21.8 的格式 64** 为下限，默认声明支持到 **26.3 的格式 97.1**。
